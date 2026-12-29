@@ -98,6 +98,22 @@ export const settings = {
     distanceAuto: 'Automatique (suit l’unité de poids)',
     kilometers: 'Kilomètres (km)',
     miles: 'Miles (mi)',
+    timezone: 'Fuseau horaire IANA',
+    timezoneDescription:
+      'Utilise pour regrouper les suivis, la nutrition et les donnees wearable par jour local.',
+    timezoneInvalid: 'Saisissez un fuseau IANA valide (ex. UTC, Europe/Paris, Asia/Kolkata).',
+  },
+  wearables: {
+    title: 'Mode d integration wearable',
+    description: 'Configurez comment le sommeil, la VFC, la FC repos et l activite arrivent dans GymCoach.',
+    museTitle: 'Orchestre par Muse (MCP)',
+    museDescription:
+      'Mode actif. L orchestration IA externe synchronise les donnees via les outils MCP authentifies.',
+    activeBadge: 'Actif',
+    directTitle: 'Synchronisation directe (Google Health v4)',
+    directDescription:
+      'Interface provisionnee uniquement. OAuth et la synchronisation HTTP directe sont inactifs.',
+    provisionedBadge: 'Provisionne (inactif)',
   },
   backup: {
     title: 'Données',
@@ -278,6 +294,31 @@ export const settings = {
         name: 'Historique des séances',
         description:
           'Enregistrer des séances passées avec leurs exercices et leurs séries. Les séances enregistrées ne sont jamais modifiées ni supprimées. Les séries enregistrées comptent pour vos records, vos objectifs et les conseils du coach.',
+      },
+      blueprintWrite: {
+        name: 'Objectifs et phases',
+        description:
+          'Créer des objectifs et des phases, ajuster les cibles de phase et passer d’une phase à l’autre.',
+      },
+      nutritionWrite: {
+        name: 'Journal nutritionnel',
+        description:
+          'Enregistrer et mettre à jour les calories, macros, fibres, eau et indicateurs de journée complète.',
+      },
+      recoveryWrite: {
+        name: 'Récupération et activité',
+        description:
+          'Synchroniser les biométries, bilans subjectifs, pas, cardio et étiquettes de contexte quotidien.',
+      },
+      measurementsWrite: {
+        name: 'Mensurations corporelles',
+        description:
+          'Enregistrer les pesées quotidiennes, mesures U.S. Navy et circonférences musculaires.',
+      },
+      metaWrite: {
+        name: 'Gouvernance de boucle de contrôle',
+        description:
+          'Mettre à jour les seuils de méta-règles et annuler par compensation le dernier ajustement d’une catégorie.',
       },
     },
     readyTitle: 'L’URL du connecteur ChatGPT est prête',

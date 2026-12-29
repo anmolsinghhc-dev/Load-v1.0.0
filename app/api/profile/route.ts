@@ -16,6 +16,8 @@ const PROFILE_SELECT = {
   unit: true,
   distanceUnit: true,
   effortScale: true,
+  timezone: true,
+  wearableIngestMode: true,
 } as const;
 
 export async function GET() {
@@ -57,6 +59,7 @@ export async function PATCH(req: Request) {
         // null is a value here: it returns the distance unit to automatic.
         ...(data.distanceUnit !== undefined ? { distanceUnit: data.distanceUnit } : {}),
         ...(data.effortScale !== undefined ? { effortScale: data.effortScale } : {}),
+        ...(data.timezone !== undefined ? { timezone: data.timezone } : {}),
       },
       select: PROFILE_SELECT,
     });

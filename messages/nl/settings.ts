@@ -99,6 +99,22 @@ export const settings = {
     distanceAuto: 'Automatisch (volgt de gewichtseenheid)',
     kilometers: 'Kilometers (km)',
     miles: 'Mijlen (mi)',
+    timezone: 'IANA-tijdzone',
+    timezoneDescription:
+      'Groepeert check-ins, voeding en wearable-gegevens per lokale kalenderdag.',
+    timezoneInvalid: 'Voer een geldige IANA-tijdzone in (bijv. UTC, Europe/Amsterdam, Asia/Kolkata).',
+  },
+  wearables: {
+    title: 'Wearable-integratiemodus',
+    description: 'Stelt in hoe slaap, HRV, rusthartslag en activiteit GymCoach binnenkomen.',
+    museTitle: 'Muse-georkestreerd (MCP)',
+    museDescription:
+      'Actieve modus. Externe AI synchroniseert statistieken via geauthenticeerde MCP-tools.',
+    activeBadge: 'Actief',
+    directTitle: 'Directe providersync (Google Health v4)',
+    directDescription:
+      'Alleen voorbereide interface. OAuth en directe HTTP-sync zijn inactief in deze build.',
+    provisionedBadge: 'Voorbereid (inactief)',
   },
   backup: {
     title: 'Gegevens',
@@ -283,6 +299,31 @@ export const settings = {
         name: 'Trainingsgeschiedenis',
         description:
           'Eerdere trainingen vastleggen met hun oefeningen en sets. Opgeslagen sessies worden nooit gewijzigd of verwijderd. Vastgelegde sets tellen mee voor je records, doelen en het advies van de coach.',
+      },
+      blueprintWrite: {
+        name: 'Doelen en faseplan',
+        description:
+          'Doelen en fases aanmaken, fasedoelen aanpassen en overgangen tussen fases uitvoeren.',
+      },
+      nutritionWrite: {
+        name: 'Voedingslogboeken',
+        description:
+          'Dagelijkse calorieën, macro’s, vezels, water en volledigheidsmarkeringen bijwerken.',
+      },
+      recoveryWrite: {
+        name: 'Herstel en activiteit',
+        description:
+          'Wearable-biometrie, subjectieve check-ins, dagelijkse stappen, cardio en contexttags synchroniseren.',
+      },
+      measurementsWrite: {
+        name: 'Lichaamsmetingen',
+        description:
+          'Dagelijkse wegingen, U.S. Navy-metingen en spieromtrekken vastleggen.',
+      },
+      metaWrite: {
+        name: 'Regelwerkbeheer',
+        description:
+          'Meta-regeldrempels bijwerken en de laatste aanpassing in een categorie compenserend terugdraaien.',
       },
     },
     readyTitle: 'De connector-URL voor ChatGPT is klaar',

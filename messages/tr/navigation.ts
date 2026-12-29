@@ -5,6 +5,7 @@ export const navigation = {
   home: 'Ana sayfa',
   history: 'Geçmiş',
   progress: 'İlerleme',
+  controlLoop: 'Kontrol',
   coach: 'Koç',
   chat: 'Sohbet',
   programs: 'Programlar',

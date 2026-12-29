@@ -98,6 +98,22 @@ export const settings = {
     distanceAuto: 'Otomatik (ağırlık birimini izler)',
     kilometers: 'Kilometre (km)',
     miles: 'Mil (mi)',
+    timezone: 'IANA Saat Dilimi',
+    timezoneDescription:
+      'Kontrol dongusu kayitlarini, beslenmeyi ve giyilebilir verileri yerel gune gore gruplar.',
+    timezoneInvalid: 'Gecerli bir IANA saat dilimi girin (orn. UTC, Europe/Istanbul, Asia/Kolkata).',
+  },
+  wearables: {
+    title: 'Giyilebilir entegrasyon modu',
+    description: 'Uyku, HRV, dinlenik nabiz ve aktivite verilerinin GymCoach a aktarim sekli.',
+    museTitle: 'Muse Orkestrasyonlu (MCP)',
+    museDescription:
+      'Aktif mod. Harici AI orkestrasyonu verileri kimlik dogrulamali MCP araclariyla esitler.',
+    activeBadge: 'Aktif',
+    directTitle: 'Dogrudan Saglayici Esitleme (Google Health v4)',
+    directDescription:
+      'Yalnizca hazirlanan arayuz. OAuth ve dogrudan HTTP esitleme bu surumde aktif degildir.',
+    provisionedBadge: 'Hazir (etkin degil)',
   },
   backup: {
     title: 'Veriler',
@@ -280,6 +296,31 @@ export const settings = {
         name: 'Antrenman geçmişi',
         description:
           'Geçmiş antrenmanları egzersizleri ve setleriyle kaydetme. Kayıtlı antrenmanlar asla düzenlenmez veya silinmez. Kaydedilen setler rekorlarınıza, hedeflerinize ve koç önerilerine dahil edilir.',
+      },
+      blueprintWrite: {
+        name: 'Hedefler ve faz planı',
+        description:
+          'Hedef ve faz oluşturma, faz hedeflerini güncelleme ve fazlar arası geçiş yapma.',
+      },
+      nutritionWrite: {
+        name: 'Beslenme kayıtları',
+        description:
+          'Günlük kalori, makro, lif, su ve tam gün işaretlerini kaydetme ve güncelleme.',
+      },
+      recoveryWrite: {
+        name: 'Toparlanma ve aktivite',
+        description:
+          'Giyilebilir biyometrik veriler, öznel değerlendirmeler, günlük adım, kardiyo ve bağlam etiketlerini eşitleme.',
+      },
+      measurementsWrite: {
+        name: 'Vücut ölçümleri',
+        description:
+          'Günlük tartımları, U.S. Navy ölçümlerini ve kas çevrelerini kaydetme.',
+      },
+      metaWrite: {
+        name: 'Kontrol döngüsü yönetimi',
+        description:
+          'Meta-kural eşiklerini güncelleme ve bir kategorideki son değişikliği telafi edici sürümle geri alma.',
       },
     },
     readyTitle: "ChatGPT bağlayıcı URL'si hazır",

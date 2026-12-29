@@ -99,6 +99,22 @@ export const settings = {
     distanceAuto: 'Automática (segue a unidade de peso)',
     kilometers: 'Quilômetros (km)',
     miles: 'Milhas (mi)',
+    timezone: 'Fuso horario IANA',
+    timezoneDescription:
+      'Agrupa check-ins, nutricao e dados wearable pelo dia do calendario local.',
+    timezoneInvalid: 'Informe um fuso IANA valido (ex. UTC, America/Sao_Paulo, Asia/Kolkata).',
+  },
+  wearables: {
+    title: 'Modo de integracao wearable',
+    description: 'Configura como sono, HRV, FC repouso e atividade entram no GymCoach.',
+    museTitle: 'Orquestrado por Muse (MCP)',
+    museDescription:
+      'Modo ativo. A orquestracao externa sincroniza metricas via ferramentas MCP autenticadas.',
+    activeBadge: 'Ativo',
+    directTitle: 'Sincronizacao direta (Google Health v4)',
+    directDescription:
+      'Apenas interface preparada. OAuth e sincronizacao HTTP direta estao inativos.',
+    provisionedBadge: 'Preparado (inativo)',
   },
   backup: {
     title: 'Dados',
@@ -282,6 +298,31 @@ export const settings = {
         name: 'Histórico de treinos',
         description:
           'Registrar treinos passados com seus exercícios e séries. Sessões salvas nunca são alteradas nem excluídas. As séries registradas contam para seus recordes, metas e conselhos do coach.',
+      },
+      blueprintWrite: {
+        name: 'Metas e plano de fases',
+        description:
+          'Criar metas e fases, ajustar alvos de fase e fazer a transição entre fases.',
+      },
+      nutritionWrite: {
+        name: 'Registros de nutrição',
+        description:
+          'Registrar e atualizar calorias, macros, fibra, água e marcações de dia completo.',
+      },
+      recoveryWrite: {
+        name: 'Recuperação e atividade',
+        description:
+          'Sincronizar biometria, check-ins subjetivos, passos, cardio e etiquetas de contexto do dia.',
+      },
+      measurementsWrite: {
+        name: 'Medidas corporais',
+        description:
+          'Registrar pesagens diárias, medidas U.S. Navy e circunferências musculares.',
+      },
+      metaWrite: {
+        name: 'Governança do ciclo',
+        description:
+          'Atualizar limites de meta-regras e reverter por compensação o último ajuste de uma categoria.',
       },
     },
     readyTitle: 'A URL do conector do ChatGPT está pronta',

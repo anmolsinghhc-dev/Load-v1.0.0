@@ -262,6 +262,31 @@ describe('GymCoach MCP server', () => {
             'activate_program',
           ],
         },
+        blueprint: {
+          read: ['get_active_blueprint'],
+          write: [
+            'create_goal_with_phases',
+            'propose_or_commit_target_adjustment',
+            'transition_phase',
+          ],
+        },
+        nutrition: {
+          write: ['sync_nutrition_logs'],
+        },
+        recovery: {
+          read: ['get_wearable_sync_status'],
+          write: ['sync_recovery_and_activity', 'tag_day_context'],
+        },
+        measurements: {
+          write: ['log_measurements'],
+        },
+        inlineAudit: {
+          read: ['get_inline_audit'],
+        },
+        metaGovernance: {
+          read: ['get_meta_governance'],
+          write: ['mutate_meta_governance'],
+        },
       },
     });
     // A write-enabled connection is told the confirmation rule, not the read-only refusal.
@@ -283,7 +308,7 @@ describe('GymCoach MCP server', () => {
       ...(group.write ?? []).map((name) => ({ name, write: true })),
     ]);
     const groupedNames = grouped.map((entry) => entry.name);
-    expect(groupedNames).toHaveLength(28);
+    expect(groupedNames).toHaveLength(40);
     // No tool sits in two groups, and none is listed without a group.
     expect(new Set(groupedNames).size).toBe(groupedNames.length);
     expect([...allTools].sort()).toEqual([...groupedNames].sort());

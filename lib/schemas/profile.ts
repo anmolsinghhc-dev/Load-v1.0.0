@@ -6,6 +6,7 @@ import {
   TrainingGoal,
   WeightUnit,
 } from '@/lib/prisma-client';
+import { ianaTimeZoneSchema } from '@/lib/schemas/control-loop';
 
 // Max length of the free-text note to the coach (issue #188). Shared between
 // the profile API's Zod bound and the coach-page UI's character counter so the
@@ -43,6 +44,8 @@ export const profileUpdateSchema = z.object({
   distanceUnit: z.nativeEnum(DistanceUnitPreference).nullable().optional(),
   // Preferred effort scale (display + input only; sets always store RIR).
   effortScale: z.nativeEnum(EffortScale).optional(),
+  // Control-loop calendar timezone (IANA identifier).
+  timezone: ianaTimeZoneSchema.optional(),
 });
 
 export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;

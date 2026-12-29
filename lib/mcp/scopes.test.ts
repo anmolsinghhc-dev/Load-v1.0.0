@@ -10,15 +10,22 @@ import {
 } from './scopes';
 
 describe('MCP token scopes', () => {
-  it('defines the per-domain scopes, with sessions:write outside the legacy set', () => {
+  it('defines the per-domain scopes, with sessions:write and control-loop scopes outside the legacy set', () => {
     expect(MCP_SCOPES).toEqual([
       'programs:write',
       'equipment:write',
       'profile:write',
       'sessions:write',
+      'blueprint:write',
+      'nutrition:write',
+      'recovery:write',
+      'measurements:write',
+      'meta:write',
     ]);
     expect(MCP_LEGACY_WRITE_SCOPES).toEqual(['programs:write', 'equipment:write', 'profile:write']);
     expect(MCP_LEGACY_WRITE_SCOPES).not.toContain('sessions:write');
+    expect(MCP_LEGACY_WRITE_SCOPES).not.toContain('blueprint:write');
+    expect(MCP_LEGACY_WRITE_SCOPES).not.toContain('meta:write');
   });
 
   it('accepts a known scope set and returns it in canonical order', () => {

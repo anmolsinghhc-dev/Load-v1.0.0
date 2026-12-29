@@ -5,6 +5,7 @@ export const navigation = {
   home: '首页',
   history: '训练历史',
   progress: '训练进度',
+  controlLoop: '控制闭环',
   coach: 'AI 教练',
   chat: '对话',
   programs: '训练计划',

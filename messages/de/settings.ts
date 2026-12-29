@@ -99,6 +99,22 @@ export const settings = {
     distanceAuto: 'Automatisch (folgt der Gewichtseinheit)',
     kilometers: 'Kilometer (km)',
     miles: 'Meilen (mi)',
+    timezone: 'IANA-Zeitzone',
+    timezoneDescription:
+      'Ordnet Check-ins, Ernahrung und Wearable-Daten dem lokalen Kalendertag zu.',
+    timezoneInvalid: 'Gultige IANA-Zeitzone eingeben (z. B. UTC, Europe/Berlin, Asia/Kolkata).',
+  },
+  wearables: {
+    title: 'Wearable-Integrationsmodus',
+    description: 'Legt fest, wie Schlaf, HRV, Ruhepuls und Aktivitat in GymCoach gelangen.',
+    museTitle: 'Muse-orchestriert (MCP)',
+    museDescription:
+      'Aktiver Modus. Externe KI synchronisiert Metriken uber authentifizierte MCP-Tools.',
+    activeBadge: 'Aktiv',
+    directTitle: 'Direkte Anbietersynchronisierung (Google Health v4)',
+    directDescription:
+      'Nur vorbereitete Schnittstelle. OAuth und direkter HTTP-Sync sind in diesem Build inaktiv.',
+    provisionedBadge: 'Vorbereitet (inaktiv)',
   },
   backup: {
     title: 'Daten',
@@ -284,6 +300,31 @@ export const settings = {
         name: 'Trainingsverlauf',
         description:
           'Vergangene Workouts mit ihren Übungen und Sätzen eintragen. Gespeicherte Einheiten werden nie geändert oder gelöscht. Eingetragene Sätze zählen für deine Rekorde, Ziele und die Empfehlungen des Coachs.',
+      },
+      blueprintWrite: {
+        name: 'Ziele und Phasenplan',
+        description:
+          'Ziele und Phasen erstellen, bitemporale Phasenziele anpassen und zwischen Phasen wechseln.',
+      },
+      nutritionWrite: {
+        name: 'Ernährungsprotokolle',
+        description:
+          'Tägliche Kalorien, Makros, Ballaststoffe, Wasser und Vollständigkeitsmarkierungen speichern.',
+      },
+      recoveryWrite: {
+        name: 'Erholung und Aktivität',
+        description:
+          'Wearable-Biometriedaten, subjektive Check-ins, Schritte, Cardio und Tageskontext-Tags synchronisieren.',
+      },
+      measurementsWrite: {
+        name: 'Körpermaße',
+        description:
+          'Tägliche Wiegungen, U.S.-Navy-Maße und Muskelumfänge erfassen.',
+      },
+      metaWrite: {
+        name: 'Regelwerk-Steuerung',
+        description:
+          'Meta-Regel-Schwellenwerte aktualisieren und die letzte Anpassung einer Kategorie kompensierend rückgängig machen.',
       },
     },
     readyTitle: 'ChatGPT-Connector-URL ist fertig',

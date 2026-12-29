@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/', label: 'home' },
   { href: '/history', label: 'history' },
   { href: '/progress', label: 'progress' },
+  { href: '/control-loop', label: 'controlLoop' },
   { href: '/coach', label: 'coach' },
   { href: '/chat', label: 'chat' },
   { href: '/programs', label: 'programs' },

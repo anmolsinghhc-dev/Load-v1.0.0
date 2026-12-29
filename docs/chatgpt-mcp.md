@@ -80,6 +80,11 @@ Reading never needs a scope. Writing is granted per domain:
 | `equipment:write` | Gym equipment | `update_gym_free_weights`, `upsert_gym_equipment`, `set_gym_equipment_image`, `apply_historical_equipment_backfill`, `undo_historical_equipment_backfill` |
 | `profile:write` | Profile | `update_user_properties` |
 | `sessions:write` | Workout history | `log_session` (append-only: adds a past session, never changes a saved one) |
+| `blueprint:write` | Goals and phase blueprint | `create_goal_with_phases`, `propose_or_commit_target_adjustment`, `transition_phase` |
+| `nutrition:write` | Nutrition logs | `sync_nutrition_logs` |
+| `recovery:write` | Recovery and activity | `sync_recovery_and_activity`, `tag_day_context` |
+| `measurements:write` | Body measurements | `log_measurements` |
+| `meta:write` | Control-loop governance | `mutate_meta_governance` |
 
 - A write tool called without its scope returns a tool error that names the
   missing scope, and changes nothing. `get_mcp_capability_index` reports the
@@ -120,7 +125,9 @@ these write tools accept `dryRun: true`:
 `update_gym_free_weights`, `upsert_gym_equipment`, `create_program`,
 `update_program_metadata`, `add_workout`, `add_program_exercise`,
 `update_program_exercise`, `remove_program_exercise`,
-`reorder_workout_exercises`, `activate_program`, `log_session`.
+`reorder_workout_exercises`, `activate_program`, `log_session`,
+`create_goal_with_phases`, `propose_or_commit_target_adjustment`,
+`transition_phase`, `mutate_meta_governance`.
 
 - **A dry run saves nothing.** It runs the real write, with the same code and
   checks, inside a database transaction that is always rolled back, and
@@ -307,6 +314,15 @@ Read tools:
 - `list_mcp_audit` (the [write audit log](#write-audit-log) of the owner's
   connections, newest first; `tokenId` keeps one connection, at most 100 rows
   per page, `nextCursor` to pass back as `cursor` for the next page)
+- `get_active_blueprint` (active Goal, ordered Phases, active PhaseTarget,
+  linked Program summary, and active MetaRulePolicy)
+- `get_wearable_sync_status` (active wearable ingest mode, missing dates for
+  biometrics and activity, manual locks, and connection metadata)
+- `get_inline_audit` (deterministic `InlineAuditSnapshot` across nutrition,
+  training, recovery, body composition, and diagnosis; optional `PeriodRollup`
+  persistence)
+- `get_meta_governance` (read-only access to active/historical
+  `MetaRulePolicy` and paginated `AdjustmentLedger`)
 
 Write tools (each needs the scope shown in [Token scopes](#token-scopes)):
 
@@ -339,6 +355,27 @@ Write tools (each needs the scope shown in [Token scopes](#token-scopes)):
   up to 500 past sets that have none; never overwrites an existing assignment)
 - `undo_historical_equipment_backfill` (revert one audited backfill, only while
   every affected set still matches what was applied)
+- `create_goal_with_phases` (`blueprint:write`; dryRun -> previewToken ->
+  confirmed: true)
+- `propose_or_commit_target_adjustment` (`blueprint:write`; bitemporal
+  `PhaseTarget` revision with policy warnings and optional `VolumeTarget`
+  mirroring)
+- `transition_phase` (`blueprint:write`; persists `PHASE_SUMMARY` rollup,
+  shifts overlapping next phase, syncs `User.deloadUntil` on `DELOAD`)
+- `sync_nutrition_logs` (`nutrition:write`; idempotent batch upsert with
+  `lastPayloadHash`)
+- `sync_recovery_and_activity` (`recovery:write`; field-level partial merge
+  respecting `manualLockedFields`, optional `ReadinessCheckin` mirroring only
+  when both `energyScore` and `sleepQuality` are present)
+- `tag_day_context` (`recovery:write`; upsert or remove `DayContextTag`)
+- `log_measurements` (`measurements:write`; weigh-ins through
+  `mutateBodyweightHistory()`, Navy BF% tape and muscle circumferences to
+  `BodyMeasurement`)
+- `mutate_meta_governance` (`meta:write`; `upsert_policy` and compensating
+  `revert_adjustment`)
+
+For Muse daily, weekly, and bi-weekly orchestration runbooks and the
+`fitbit-health-mcp` field-mapping table, see `docs/muse-orchestration.md`.
 
 ## Health check
 

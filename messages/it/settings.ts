@@ -99,6 +99,22 @@ export const settings = {
     distanceAuto: 'Automatica (segue l’unità di peso)',
     kilometers: 'Chilometri (km)',
     miles: 'Miglia (mi)',
+    timezone: 'Fuso orario IANA',
+    timezoneDescription:
+      'Raggruppa check-in, nutrizione e dati wearable per giorno locale.',
+    timezoneInvalid: 'Inserisci un fuso IANA valido (es. UTC, Europe/Rome, Asia/Kolkata).',
+  },
+  wearables: {
+    title: 'Modalita integrazione wearable',
+    description: 'Configura come sonno, HRV, FC riposo e attivita entrano in GymCoach.',
+    museTitle: 'Orchestrato da Muse (MCP)',
+    museDescription:
+      'Modalita attiva. L orchestrazione esterna sincronizza le metriche via strumenti MCP autenticati.',
+    activeBadge: 'Attivo',
+    directTitle: 'Sincronizzazione diretta (Google Health v4)',
+    directDescription:
+      'Solo interfaccia predisposta. OAuth e sync HTTP diretto non sono attivi.',
+    provisionedBadge: 'Predisposto (inattivo)',
   },
   backup: {
     title: 'Dati',
@@ -280,6 +296,31 @@ export const settings = {
         name: 'Storico allenamenti',
         description:
           'Registrare allenamenti passati con i loro esercizi e serie. Le sessioni salvate non vengono mai modificate né eliminate. Le serie registrate contano per i tuoi record, obiettivi e consigli del coach.',
+      },
+      blueprintWrite: {
+        name: 'Obiettivi e piano fasi',
+        description:
+          'Creare obiettivi e fasi, regolare i target di fase e gestire le transizioni tra fasi.',
+      },
+      nutritionWrite: {
+        name: 'Registri nutrizionali',
+        description:
+          'Registrare e aggiornare calorie, macro, fibre, acqua e stato di giornata completa.',
+      },
+      recoveryWrite: {
+        name: 'Recupero e attività',
+        description:
+          'Sincronizzare biometria, check-in soggettivi, passi, cardio e tag di contesto giornaliero.',
+      },
+      measurementsWrite: {
+        name: 'Misure corporee',
+        description:
+          'Registrare pesate giornaliere, misure U.S. Navy e circonferenze muscolari.',
+      },
+      metaWrite: {
+        name: 'Governance del ciclo',
+        description:
+          'Aggiornare le soglie delle meta-regole e annullare con compensazione l’ultima modifica di una categoria.',
       },
     },
     readyTitle: 'L’URL del connettore ChatGPT è pronto',

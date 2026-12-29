@@ -95,6 +95,22 @@ export const settings = {
     distanceAuto: 'Automatic (follows the weight unit)',
     kilometers: 'Kilometers (km)',
     miles: 'Miles (mi)',
+    timezone: 'IANA Timezone',
+    timezoneDescription:
+      'Used to bucket control-loop check-ins, nutrition, and wearable logs by local calendar day.',
+    timezoneInvalid: 'Enter a valid IANA timezone (e.g. UTC, America/New_York, Asia/Kolkata).',
+  },
+  wearables: {
+    title: 'Wearable integration mode',
+    description: 'Configure how sleep, HRV, resting heart rate, and activity logs enter GymCoach.',
+    museTitle: 'Muse Orchestrated (MCP)',
+    museDescription:
+      'Active mode. External AI orchestration syncs wearable metrics over authenticated MCP tools.',
+    activeBadge: 'Active',
+    directTitle: 'Direct Provider Sync (Google Health v4)',
+    directDescription:
+      'Provisioned interface only. OAuth credentials and live HTTP sync are inactive in this build.',
+    provisionedBadge: 'Provisioned (inactive)',
   },
   backup: {
     title: 'Data',
@@ -272,6 +288,31 @@ export const settings = {
         name: 'Workout history',
         description:
           'Log past workouts with their exercises and sets. Saved sessions are never edited or deleted. Logged sets count toward your records, goals and coach advice.',
+      },
+      blueprintWrite: {
+        name: 'Goals and phase blueprint',
+        description:
+          'Create goals and phases, adjust bitemporal phase targets, and transition between phases.',
+      },
+      nutritionWrite: {
+        name: 'Nutrition logs',
+        description:
+          'Log and update daily calories, macros, fiber, water and completeness flags.',
+      },
+      recoveryWrite: {
+        name: 'Recovery and activity',
+        description:
+          'Sync wearable biometrics, subjective check-ins, daily steps and cardio, and day context outlier tags.',
+      },
+      measurementsWrite: {
+        name: 'Body measurements',
+        description:
+          'Log daily weigh-ins (synced to your profile weight), U.S. Navy tape readings and muscle circumferences.',
+      },
+      metaWrite: {
+        name: 'Control-loop governance',
+        description:
+          'Update meta-rule policy thresholds and perform compensating reverts of the latest adjustment in a category.',
       },
     },
     readyTitle: 'ChatGPT connector URL is ready',

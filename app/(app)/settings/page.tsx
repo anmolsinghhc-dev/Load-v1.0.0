@@ -9,6 +9,7 @@ import { ImportSection } from '@/components/settings/import-section';
 import { cardioDistanceUnit } from '@/lib/cardio';
 import { GymProfilesSection } from '@/components/settings/gym-profiles-section';
 import { McpSection } from '@/components/settings/mcp-section';
+import { WearableModeSection } from '@/components/settings/wearable-mode-section';
 import { parseStoredMcpScopes } from '@/lib/mcp/scopes';
 import { GYMCOACH_MCP_GRANTABLE_SCOPES } from '@/lib/mcp/server';
 
@@ -29,6 +30,8 @@ export default async function SettingsPage() {
         unit: true,
         distanceUnit: true,
         effortScale: true,
+        timezone: true,
+        wearableIngestMode: true,
         activeGymId: true,
       },
     }),
@@ -86,8 +89,11 @@ export default async function SettingsPage() {
             unit: user?.unit ?? 'KG',
             distanceUnit: user?.distanceUnit ?? null,
             effortScale: user?.effortScale ?? 'RIR',
+            timezone: user?.timezone ?? 'UTC',
           }}
         />
+
+        <WearableModeSection mode={user?.wearableIngestMode ?? 'MUSE_ORCHESTRATED'} />
 
         <GymProfilesSection
           initialGyms={gyms}

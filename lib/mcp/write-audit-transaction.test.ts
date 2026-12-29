@@ -95,10 +95,15 @@ describe('MCP write transaction limits', () => {
     }
   });
 
-  it('are given to the image upload and log_session only', () => {
+  it('are given to the image upload, log_session, and multi-row control-loop writes only', () => {
     expect([...GYMCOACH_MCP_LONG_WRITE_TOOLS].sort()).toEqual([
+      'create_goal_with_phases',
+      'log_measurements',
       'log_session',
+      'mutate_meta_governance',
+      'propose_or_commit_target_adjustment',
       'set_gym_equipment_image',
+      'transition_phase',
     ]);
   });
 });

@@ -46,7 +46,9 @@ describe('MCP write limit coverage', () => {
     expect(writeTools.map(([name]) => name)).toContain('set_gym_equipment_image');
     expect(writeTools.map(([name]) => name)).toContain('reorder_workout_exercises');
     expect(writeTools.map(([name]) => name)).toContain('log_session');
-    expect(writeTools.length).toBe(15);
+    expect(writeTools.map(([name]) => name)).toContain('create_goal_with_phases');
+    expect(writeTools.map(([name]) => name)).toContain('mutate_meta_governance');
+    expect(writeTools.length).toBe(23);
 
     for (const [name, tool] of writeTools) {
       await expect(tool.handler({}, {}), name).rejects.toThrow(/Too many write calls/);

@@ -12,6 +12,7 @@ import type {
   WeightUnit,
 } from '@/lib/prisma-client';
 import { EFFORT_SCALES } from '@/lib/effort';
+import { isValidTimeZone } from '@/lib/control-loop/dates';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -35,6 +36,7 @@ export interface ProfileData {
   // null = automatic: the distance unit follows the weight unit (issue #582).
   distanceUnit: DistanceUnitPreference | null;
   effortScale: EffortScale;
+  timezone: string;
 }
 
 interface Props {
@@ -78,6 +80,7 @@ export function ProfileSection({ initial }: Props) {
     initial.distanceUnit ?? DISTANCE_AUTO,
   );
   const [effortScale, setEffortScale] = useState<EffortScale>(initial.effortScale);
+  const [timezone, setTimezone] = useState<string>(initial.timezone || 'UTC');
   const [pending, setPending] = useState(false);
 
   function rangeOk(value: string, min: number, max: number): boolean {
@@ -86,10 +89,12 @@ export function ProfileSection({ initial }: Props) {
     return Number.isFinite(n) && n >= min && n <= max;
   }
 
+  const timezoneValid = isValidTimeZone(timezone.trim());
   const isValid =
     rangeOk(bodyweight, 20, 300) &&
     rangeOk(heightCm, 100, 250) &&
-    rangeOk(weeklyFrequency, 1, 14);
+    rangeOk(weeklyFrequency, 1, 14) &&
+    timezoneValid;
 
   async function save() {
     if (!isValid) {
@@ -109,6 +114,7 @@ export function ProfileSection({ initial }: Props) {
       body.unit = unit;
       body.distanceUnit = distanceUnit === DISTANCE_AUTO ? null : distanceUnit;
       body.effortScale = effortScale;
+      body.timezone = timezone.trim();
 
       const res = await fetch('/api/profile', {
         method: 'PATCH',
@@ -313,6 +319,40 @@ export function ProfileSection({ initial }: Props) {
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">{t('effortScaleDescription')}</p>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="timezone" className="text-sm">
+            {t('timezone')}
+          </Label>
+          <Input
+            id="timezone"
+            list="iana-timezone-list"
+            value={timezone}
+            onChange={(e) => setTimezone(e.target.value)}
+            placeholder="UTC"
+            maxLength={100}
+            className="max-w-xs"
+          />
+          <datalist id="iana-timezone-list">
+            <option value="UTC" />
+            <option value="America/New_York" />
+            <option value="America/Chicago" />
+            <option value="America/Denver" />
+            <option value="America/Los_Angeles" />
+            <option value="Europe/London" />
+            <option value="Europe/Paris" />
+            <option value="Europe/Berlin" />
+            <option value="Asia/Kolkata" />
+            <option value="Asia/Singapore" />
+            <option value="Asia/Tokyo" />
+            <option value="Australia/Sydney" />
+          </datalist>
+          {!timezoneValid ? (
+            <p className="text-xs text-rose-600">{t('timezoneInvalid')}</p>
+          ) : (
+            <p className="text-xs text-muted-foreground">{t('timezoneDescription')}</p>
+          )}
         </div>
 
         <div>

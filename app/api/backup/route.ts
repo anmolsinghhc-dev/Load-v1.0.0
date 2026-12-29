@@ -3,13 +3,27 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { Prisma } from '@/prisma/generated/client';
 import {
+  AdjustmentCategory,
+  AdjustmentStatus,
+  BodyMeasurementSite,
+  DataSource,
+  DayContextType,
   ExerciseCategory,
   EquipmentType,
+  GoalStatus,
+  GoalType,
+  InlineStatus,
+  MeasurementState,
   MessageRole,
   MuscleGroup,
+  PhaseStatus,
+  PhaseType,
   ProgramKind,
+  RollupCadence,
   Sex,
   TrainingGoal,
+  WaistKind,
+  WearableIngestMode,
   WeightUnit,
   DistanceUnitPreference,
   EffortScale,
@@ -52,6 +66,15 @@ import {
   decodeGymEquipmentImage,
 } from '@/lib/gym-equipment';
 import { IMPORT_KEY_PATTERN, MCP_IMPORT_KEY_MAX_CHARS } from '@/lib/mcp/limits';
+import {
+  localDateToUtcDate,
+  utcDateToLocalDateString,
+} from '@/lib/control-loop/dates';
+import {
+  ianaTimeZoneSchema,
+  localDateStringSchema,
+} from '@/lib/schemas/control-loop';
+import { COACH_NOTE_MAX_LEN } from '@/lib/schemas/profile';
 
 // ============================================================
 // Backup / Import JSON (LOT 11, completed by issue #168)
@@ -92,6 +115,14 @@ import { IMPORT_KEY_PATTERN, MCP_IMPORT_KEY_MAX_CHARS } from '@/lib/mcp/limits';
 //   "Plan today for me" generated sessions program and the draft id of each
 //   workout its Start step saved, so a restore keeps that program found by
 //   its marker and its generated workouts prunable.
+// - Control-loop extension + v18 omissions (v19): User.coachNote, User.timezone,
+//   User.wearableIngestMode; nested Exercise.muscleCredits; BodyweightEntry
+//   additive fields (localDate, fasted, scaleBodyFatPct, source); VolumeTarget;
+//   BodyMeasurement; Goal; Phase (with linkedProgramName, never raw
+//   linkedProgramId); PhaseTarget; NutritionLog; BiometricRecoveryLog;
+//   SubjectiveCheckIn; DailyActivityLog; DayContextTag; PeriodRollup;
+//   MetaRulePolicy; AdjustmentLedger (two-pass revertedById restore).
+//   Intentionally excluded: McpCommitReceipt and WearableConnection.
 // - Saved Gym profiles plus physical GymEquipment, equipment-to-exercise links,
 //   and uploaded/external equipment images.
 // - CoachSession, ExerciseGoal, BodyweightEntry, ReadinessCheckin,
@@ -100,11 +131,12 @@ import { IMPORT_KEY_PATTERN, MCP_IMPORT_KEY_MAX_CHARS } from '@/lib/mcp/limits';
 // Intentionally excluded:
 // - User.id / email / passwordHash / createdAt (identity + credentials of the
 //   importing account; restoring them would hijack or corrupt the account).
-// - Every row id (regenerated on import; relations re-linked by name).
+// - Every row id (regenerated on import; relations re-linked by name/exportKey).
 // - Program.createdAt / Program.updatedAt and Exercise.createdAt (server-side
 //   bookkeeping with no user-facing meaning; reset to the import time).
+// - McpCommitReceipt and WearableConnection (instance-local session/provider state).
 
-const VERSION = 18;
+const VERSION = 19;
 
 // Hard cap on the import body size, enforced while reading the stream (the
 // Content-Length header is attacker-controlled). Generous: a decade of daily
@@ -139,6 +171,19 @@ export async function GET() {
       readinessCheckins,
       conversations,
       gyms,
+      volumeTargets,
+      bodyMeasurements,
+      goals,
+      phases,
+      phaseTargets,
+      nutritionLogs,
+      biometricRecoveryLogs,
+      subjectiveCheckIns,
+      dailyActivityLogs,
+      dayContextTags,
+      periodRollups,
+      metaRulePolicies,
+      adjustmentLedger,
     ] = await Promise.all([
       db.user.findUnique({
         where: { id: userId },
@@ -152,10 +197,13 @@ export async function GET() {
           heightCm: true,
           goal: true,
           weeklyFrequency: true,
+          coachNote: true,
           unit: true,
           distanceUnit: true,
           effortScale: true,
           deloadUntil: true,
+          timezone: true,
+          wearableIngestMode: true,
           activeGymId: true,
         },
       }),
@@ -174,7 +222,11 @@ export async function GET() {
           },
         },
       }),
-      db.exercise.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
+      db.exercise.findMany({
+        where: { userId },
+        orderBy: { name: 'asc' },
+        include: { muscleCredits: { orderBy: { muscleGroup: 'asc' } } },
+      }),
       db.session.findMany({
         where: { userId },
         orderBy: { startedAt: 'asc' },
@@ -216,9 +268,36 @@ export async function GET() {
           exerciseConfigs: { include: { exercise: { select: { name: true } } } },
         },
       }),
+      db.volumeTarget.findMany({ where: { userId }, orderBy: { muscleGroup: 'asc' } }),
+      db.bodyMeasurement.findMany({
+        where: { userId },
+        orderBy: [{ measuredAt: 'asc' }, { id: 'asc' }],
+      }),
+      db.goal.findMany({ where: { userId }, orderBy: [{ startDate: 'asc' }, { createdAt: 'asc' }] }),
+      db.phase.findMany({
+        where: { userId },
+        orderBy: [{ goalId: 'asc' }, { sequenceOrder: 'asc' }],
+      }),
+      db.phaseTarget.findMany({
+        where: { userId },
+        orderBy: [{ phaseId: 'asc' }, { version: 'asc' }],
+      }),
+      db.nutritionLog.findMany({ where: { userId }, orderBy: { date: 'asc' } }),
+      db.biometricRecoveryLog.findMany({ where: { userId }, orderBy: { date: 'asc' } }),
+      db.subjectiveCheckIn.findMany({ where: { userId }, orderBy: { date: 'asc' } }),
+      db.dailyActivityLog.findMany({ where: { userId }, orderBy: { date: 'asc' } }),
+      db.dayContextTag.findMany({ where: { userId }, orderBy: [{ date: 'asc' }, { tag: 'asc' }] }),
+      db.periodRollup.findMany({ where: { userId }, orderBy: [{ windowStart: 'asc' }, { computedAt: 'asc' }] }),
+      db.metaRulePolicy.findMany({ where: { userId }, orderBy: { version: 'asc' } }),
+      db.adjustmentLedger.findMany({ where: { userId }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
     ]);
 
     if (!user) throw new ApiError(404, 'User not found.');
+
+    const goalKeyById = new Map(goals.map((g, i) => [g.id, `goal_${i + 1}`]));
+    const phaseKeyById = new Map(phases.map((p, i) => [p.id, `phase_${i + 1}`]));
+    const programNameById = new Map(programs.map((p) => [p.id, p.name]));
+    const ledgerKeyById = new Map(adjustmentLedger.map((a, i) => [a.id, `adj_${i + 1}`]));
 
     const dump = {
       version: VERSION,
@@ -234,6 +313,10 @@ export async function GET() {
         heightCm: user.heightCm,
         goal: user.goal,
         weeklyFrequency: user.weeklyFrequency,
+        // New in v19; absent from older backups.
+        coachNote: user.coachNote,
+        timezone: user.timezone,
+        wearableIngestMode: user.wearableIngestMode,
         unit: user.unit,
         // New in v14 (issue #582); absent from older backups. null = automatic.
         distanceUnit: user.distanceUnit,
@@ -252,6 +335,11 @@ export async function GET() {
         equipmentType: e.equipmentType,
         // New in v7 (issue #404); absent from older backups.
         isFavorite: e.isFavorite,
+        // New in v19: nested secondary muscle credits.
+        muscleCredits: e.muscleCredits.map((mc) => ({
+          muscleGroup: mc.muscleGroup,
+          creditFactor: mc.creditFactor,
+        })),
       })),
       gyms: gyms.map((gym) => ({
         name: gym.name,
@@ -407,6 +495,11 @@ export async function GET() {
         weightKg: b.weightKg,
         measuredAt: b.measuredAt.toISOString(),
         note: b.note,
+        // New in v19.
+        localDate: b.localDate ? utcDateToLocalDateString(b.localDate) : null,
+        fasted: b.fasted,
+        scaleBodyFatPct: b.scaleBodyFatPct,
+        source: b.source,
       })),
       readinessCheckins: readinessCheckins.map((r) => ({
         readiness: r.readiness,
@@ -424,6 +517,203 @@ export async function GET() {
           content: m.content,
           createdAt: m.createdAt.toISOString(),
         })),
+      })),
+      // New in v19: v18 omissions + control-loop tables (excluding McpCommitReceipt and WearableConnection).
+      volumeTargets: volumeTargets.map((v) => ({
+        muscleGroup: v.muscleGroup,
+        mev: v.mev,
+        mrv: v.mrv,
+        createdAt: v.createdAt.toISOString(),
+        updatedAt: v.updatedAt.toISOString(),
+      })),
+      bodyMeasurements: bodyMeasurements.map((m) => ({
+        site: m.site,
+        valueCm: m.valueCm,
+        measuredAt: m.measuredAt.toISOString(),
+        note: m.note,
+        localDate: m.localDate ? utcDateToLocalDateString(m.localDate) : null,
+        measurementState: m.measurementState,
+        waistKind: m.waistKind,
+        source: m.source,
+      })),
+      goals: goals.map((g) => ({
+        exportKey: goalKeyById.get(g.id)!,
+        name: g.name,
+        goalType: g.goalType,
+        description: g.description,
+        startDate: utcDateToLocalDateString(g.startDate),
+        targetEndDate: g.targetEndDate ? utcDateToLocalDateString(g.targetEndDate) : null,
+        startWeightKg: g.startWeightKg,
+        targetWeightKg: g.targetWeightKg,
+        startBfPct: g.startBfPct,
+        targetBfPct: g.targetBfPct,
+        priorityMusclesJson: g.priorityMusclesJson,
+        status: g.status,
+        createdAt: g.createdAt.toISOString(),
+        updatedAt: g.updatedAt.toISOString(),
+      })),
+      phases: phases.map((p) => ({
+        exportKey: phaseKeyById.get(p.id)!,
+        goalKey: goalKeyById.get(p.goalId)!,
+        name: p.name,
+        phaseType: p.phaseType,
+        sequenceOrder: p.sequenceOrder,
+        startDate: utcDateToLocalDateString(p.startDate),
+        plannedEndDate: utcDateToLocalDateString(p.plannedEndDate),
+        actualEndDate: p.actualEndDate ? utcDateToLocalDateString(p.actualEndDate) : null,
+        // Never export raw linkedProgramId; re-link by name on restore.
+        linkedProgramName: p.linkedProgramId ? (programNameById.get(p.linkedProgramId) ?? null) : null,
+        exitCriteriaJson: p.exitCriteriaJson,
+        notes: p.notes,
+        status: p.status,
+        createdAt: p.createdAt.toISOString(),
+        updatedAt: p.updatedAt.toISOString(),
+      })),
+      phaseTargets: phaseTargets.map((t) => ({
+        phaseKey: phaseKeyById.get(t.phaseId)!,
+        version: t.version,
+        effectiveFrom: utcDateToLocalDateString(t.effectiveFrom),
+        effectiveTo: t.effectiveTo ? utcDateToLocalDateString(t.effectiveTo) : null,
+        supersededAt: t.supersededAt ? t.supersededAt.toISOString() : null,
+        dailyKcalTarget: t.dailyKcalTarget,
+        proteinTargetG: t.proteinTargetG,
+        carbsTargetG: t.carbsTargetG,
+        fatTargetG: t.fatTargetG,
+        fiberTargetG: t.fiberTargetG,
+        kcalTolerancePct: t.kcalTolerancePct,
+        proteinFloorPct: t.proteinFloorPct,
+        weeklyKcalBudget: t.weeklyKcalBudget,
+        weeklySessionsTarget: t.weeklySessionsTarget,
+        muscleVolumeTargetsJson: t.muscleVolumeTargetsJson,
+        muscleFreqTargetsJson: t.muscleFreqTargetsJson,
+        dailyStepsTarget: t.dailyStepsTarget,
+        weeklyCardioMinsTarget: t.weeklyCardioMinsTarget,
+        minSleepHours: t.minSleepHours,
+        targetSleepHours: t.targetSleepHours,
+        hrvFloorPctOfBaseline: t.hrvFloorPctOfBaseline,
+        rhrMaxDeltaAboveBaseline: t.rhrMaxDeltaAboveBaseline,
+        targetWeeklyWeightDeltaKg: t.targetWeeklyWeightDeltaKg,
+        weightDeltaToleranceKg: t.weightDeltaToleranceKg,
+        targetWeeklyBfDeltaPct: t.targetWeeklyBfDeltaPct,
+        changeReason: t.changeReason,
+        createdBySource: t.createdBySource,
+        createdAt: t.createdAt.toISOString(),
+      })),
+      nutritionLogs: nutritionLogs.map((n) => ({
+        date: utcDateToLocalDateString(n.date),
+        calories: n.calories,
+        proteinG: n.proteinG,
+        carbsG: n.carbsG,
+        fatG: n.fatG,
+        fiberG: n.fiberG,
+        waterMl: n.waterMl,
+        mealCount: n.mealCount,
+        isCompleteDay: n.isCompleteDay,
+        notes: n.notes,
+        source: n.source,
+        lastPayloadHash: n.lastPayloadHash,
+        createdAt: n.createdAt.toISOString(),
+        updatedAt: n.updatedAt.toISOString(),
+      })),
+      biometricRecoveryLogs: biometricRecoveryLogs.map((b) => ({
+        date: utcDateToLocalDateString(b.date),
+        sleepDurationMins: b.sleepDurationMins,
+        timeInBedMins: b.timeInBedMins,
+        sleepEfficiencyPct: b.sleepEfficiencyPct,
+        deepSleepMins: b.deepSleepMins,
+        remSleepMins: b.remSleepMins,
+        lightSleepMins: b.lightSleepMins,
+        awakeMins: b.awakeMins,
+        sleepStartAt: b.sleepStartAt ? b.sleepStartAt.toISOString() : null,
+        sleepEndAt: b.sleepEndAt ? b.sleepEndAt.toISOString() : null,
+        hrvRmssdMs: b.hrvRmssdMs,
+        restingHrBpm: b.restingHrBpm,
+        respiratoryRate: b.respiratoryRate,
+        spo2Pct: b.spo2Pct,
+        skinTempDeltaC: b.skinTempDeltaC,
+        readinessScore: b.readinessScore,
+        manualLockedFields: b.manualLockedFields,
+        source: b.source,
+        lastPayloadHash: b.lastPayloadHash,
+        syncedAt: b.syncedAt.toISOString(),
+        createdAt: b.createdAt.toISOString(),
+        updatedAt: b.updatedAt.toISOString(),
+      })),
+      subjectiveCheckIns: subjectiveCheckIns.map((s) => ({
+        date: utcDateToLocalDateString(s.date),
+        energyScore: s.energyScore,
+        sorenessScore: s.sorenessScore,
+        stressScore: s.stressScore,
+        sleepQuality: s.sleepQuality,
+        jointPainNotes: s.jointPainNotes,
+        notes: s.notes,
+        source: s.source,
+        createdAt: s.createdAt.toISOString(),
+        updatedAt: s.updatedAt.toISOString(),
+      })),
+      dailyActivityLogs: dailyActivityLogs.map((a) => ({
+        date: utcDateToLocalDateString(a.date),
+        steps: a.steps,
+        distanceM: a.distanceM,
+        activeCalories: a.activeCalories,
+        totalCaloriesBurned: a.totalCaloriesBurned,
+        zone2Mins: a.zone2Mins,
+        hiitMins: a.hiitMins,
+        moderateActiveMins: a.moderateActiveMins,
+        vigorousActiveMins: a.vigorousActiveMins,
+        wearableWorkoutsJson: a.wearableWorkoutsJson,
+        manualLockedFields: a.manualLockedFields,
+        source: a.source,
+        lastPayloadHash: a.lastPayloadHash,
+        syncedAt: a.syncedAt.toISOString(),
+        createdAt: a.createdAt.toISOString(),
+        updatedAt: a.updatedAt.toISOString(),
+      })),
+      dayContextTags: dayContextTags.map((d) => ({
+        date: utcDateToLocalDateString(d.date),
+        tag: d.tag,
+        excludeFromTdee: d.excludeFromTdee,
+        excludeFromBaseline: d.excludeFromBaseline,
+        notes: d.notes,
+        source: d.source,
+        createdAt: d.createdAt.toISOString(),
+        updatedAt: d.updatedAt.toISOString(),
+      })),
+      periodRollups: periodRollups.map((r) => ({
+        phaseKey: r.phaseId ? (phaseKeyById.get(r.phaseId) ?? null) : null,
+        cadence: r.cadence,
+        windowStart: utcDateToLocalDateString(r.windowStart),
+        windowEnd: utcDateToLocalDateString(r.windowEnd),
+        inlineStatus: r.inlineStatus,
+        phaseExitReady: r.phaseExitReady,
+        flagsJson: r.flagsJson,
+        metricsJson: r.metricsJson,
+        computedAt: r.computedAt.toISOString(),
+      })),
+      metaRulePolicies: metaRulePolicies.map((m) => ({
+        version: m.version,
+        name: m.name,
+        isActive: m.isActive,
+        rulesJson: m.rulesJson,
+        systemGuidance: m.systemGuidance,
+        createdAt: m.createdAt.toISOString(),
+        updatedAt: m.updatedAt.toISOString(),
+      })),
+      adjustmentLedger: adjustmentLedger.map((a) => ({
+        exportKey: ledgerKeyById.get(a.id)!,
+        phaseKey: a.phaseId ? (phaseKeyById.get(a.phaseId) ?? null) : null,
+        correlationId: a.correlationId,
+        category: a.category,
+        status: a.status,
+        triggerAuditSnapshotId: a.triggerAuditSnapshotId,
+        summary: a.summary,
+        rationale: a.rationale,
+        beforeStateJson: a.beforeStateJson,
+        afterStateJson: a.afterStateJson,
+        diffJson: a.diffJson,
+        revertedByKey: a.revertedById ? (ledgerKeyById.get(a.revertedById) ?? null) : null,
+        createdBySource: a.createdBySource,
+        createdAt: a.createdAt.toISOString(),
       })),
     };
 
@@ -490,6 +780,16 @@ const importSchema = z.object({
         equipmentType: z.nativeEnum(EquipmentType).optional(),
         // v7; absent in older backups.
         isFavorite: z.boolean().optional(),
+        // v19; nested secondary muscle credits.
+        muscleCredits: z
+          .array(
+            z.object({
+              muscleGroup: z.nativeEnum(MuscleGroup),
+              creditFactor: z.number().gt(0).lte(1),
+            }),
+          )
+          .max(16)
+          .optional(),
       }),
     )
     .max(2000),
@@ -707,6 +1007,10 @@ const importSchema = z.object({
       heightCm: z.number().int().min(100).max(250).nullable().optional(),
       goal: z.nativeEnum(TrainingGoal).nullable().optional(),
       weeklyFrequency: z.number().int().min(1).max(14).nullable().optional(),
+      // v19; absent in older backups.
+      coachNote: z.string().trim().max(COACH_NOTE_MAX_LEN).nullable().optional(),
+      timezone: ianaTimeZoneSchema.optional(),
+      wearableIngestMode: z.nativeEnum(WearableIngestMode).optional(),
       unit: z.nativeEnum(WeightUnit).optional(),
       // v14 (issue #582); absent in older backups, which keep the account's
       // distance unit. null is a value: automatic (follows the weight unit).
@@ -783,6 +1087,11 @@ const importSchema = z.object({
         weightKg: z.number().min(20).max(300),
         measuredAt: dateString,
         note: z.string().max(500).nullable().optional(),
+        // v19 additive fields.
+        localDate: localDateStringSchema.nullable().optional(),
+        fasted: z.boolean().optional(),
+        scaleBodyFatPct: z.number().min(2).max(65).nullable().optional(),
+        source: z.nativeEnum(DataSource).optional(),
       }),
     )
     .max(20000)
@@ -817,6 +1126,267 @@ const importSchema = z.object({
       }),
     )
     .max(2000)
+    .optional(),
+  // v19: v18 omissions + control-loop tables (excluding McpCommitReceipt and WearableConnection).
+  volumeTargets: z
+    .array(
+      z.object({
+        muscleGroup: z.nativeEnum(MuscleGroup),
+        mev: z.number().int().min(1).max(50),
+        mrv: z.number().int().min(2).max(60),
+        createdAt: dateString.optional(),
+        updatedAt: dateString.optional(),
+      }),
+    )
+    .max(32)
+    .optional(),
+  bodyMeasurements: z
+    .array(
+      z.object({
+        site: z.nativeEnum(BodyMeasurementSite),
+        valueCm: z.number().min(1).max(300),
+        measuredAt: dateString,
+        note: z.string().max(500).nullable().optional(),
+        localDate: localDateStringSchema.nullable().optional(),
+        measurementState: z.nativeEnum(MeasurementState).nullable().optional(),
+        waistKind: z.nativeEnum(WaistKind).nullable().optional(),
+        source: z.nativeEnum(DataSource).optional(),
+      }),
+    )
+    .max(50000)
+    .optional(),
+  goals: z
+    .array(
+      z.object({
+        exportKey: z.string().min(1).max(64),
+        name: z.string().trim().min(1).max(120),
+        goalType: z.nativeEnum(GoalType),
+        description: z.string().max(2000).nullable().optional(),
+        startDate: localDateStringSchema,
+        targetEndDate: localDateStringSchema.nullable().optional(),
+        startWeightKg: z.number().min(20).max(300).nullable().optional(),
+        targetWeightKg: z.number().min(20).max(300).nullable().optional(),
+        startBfPct: z.number().min(2).max(65).nullable().optional(),
+        targetBfPct: z.number().min(2).max(65).nullable().optional(),
+        priorityMusclesJson: z.unknown().nullable().optional(),
+        status: z.nativeEnum(GoalStatus),
+        createdAt: dateString.optional(),
+        updatedAt: dateString.optional(),
+      }),
+    )
+    .max(500)
+    .optional(),
+  phases: z
+    .array(
+      z.object({
+        exportKey: z.string().min(1).max(64),
+        goalKey: z.string().min(1).max(64),
+        name: z.string().trim().min(1).max(120),
+        phaseType: z.nativeEnum(PhaseType),
+        sequenceOrder: z.number().int().min(1).max(100),
+        startDate: localDateStringSchema,
+        plannedEndDate: localDateStringSchema,
+        actualEndDate: localDateStringSchema.nullable().optional(),
+        linkedProgramName: z.string().max(200).nullable().optional(),
+        exitCriteriaJson: z.unknown(),
+        notes: z.string().max(2000).nullable().optional(),
+        status: z.nativeEnum(PhaseStatus),
+        createdAt: dateString.optional(),
+        updatedAt: dateString.optional(),
+      }),
+    )
+    .max(2000)
+    .optional(),
+  phaseTargets: z
+    .array(
+      z.object({
+        phaseKey: z.string().min(1).max(64),
+        version: z.number().int().min(1).max(10000),
+        effectiveFrom: localDateStringSchema,
+        effectiveTo: localDateStringSchema.nullable().optional(),
+        supersededAt: dateString.nullable().optional(),
+        dailyKcalTarget: z.number().int().min(500).max(10000),
+        proteinTargetG: z.number().int().min(20).max(500),
+        carbsTargetG: z.number().int().min(0).max(1500),
+        fatTargetG: z.number().int().min(10).max(400),
+        fiberTargetG: z.number().int().min(0).max(150).nullable().optional(),
+        kcalTolerancePct: z.number().min(0.5).max(30),
+        proteinFloorPct: z.number().min(50).max(100),
+        weeklyKcalBudget: z.number().int().min(3500).max(70000).nullable().optional(),
+        weeklySessionsTarget: z.number().int().min(0).max(21),
+        muscleVolumeTargetsJson: z.unknown(),
+        muscleFreqTargetsJson: z.unknown().nullable().optional(),
+        dailyStepsTarget: z.number().int().min(0).max(100000),
+        weeklyCardioMinsTarget: z.number().int().min(0).max(3000),
+        minSleepHours: z.number().min(3).max(12).nullable().optional(),
+        targetSleepHours: z.number().min(3).max(14).nullable().optional(),
+        hrvFloorPctOfBaseline: z.number().min(40).max(120).nullable().optional(),
+        rhrMaxDeltaAboveBaseline: z.number().min(0.5).max(30).nullable().optional(),
+        targetWeeklyWeightDeltaKg: z.number().min(-3).max(3),
+        weightDeltaToleranceKg: z.number().min(0.01).max(2),
+        targetWeeklyBfDeltaPct: z.number().min(-2).max(2).nullable().optional(),
+        changeReason: z.string().max(500).nullable().optional(),
+        createdBySource: z.nativeEnum(DataSource).optional(),
+        createdAt: dateString.optional(),
+      }),
+    )
+    .max(10000)
+    .optional(),
+  nutritionLogs: z
+    .array(
+      z.object({
+        date: localDateStringSchema,
+        calories: z.number().int().min(0).max(15000),
+        proteinG: z.number().min(0).max(600),
+        carbsG: z.number().min(0).max(2000),
+        fatG: z.number().min(0).max(600),
+        fiberG: z.number().min(0).max(200).nullable().optional(),
+        waterMl: z.number().int().min(0).max(20000).nullable().optional(),
+        mealCount: z.number().int().min(0).max(30).nullable().optional(),
+        isCompleteDay: z.boolean().optional(),
+        notes: z.string().max(500).nullable().optional(),
+        source: z.nativeEnum(DataSource).optional(),
+        lastPayloadHash: z.string().max(128).nullable().optional(),
+        createdAt: dateString.optional(),
+        updatedAt: dateString.optional(),
+      }),
+    )
+    .max(20000)
+    .optional(),
+  biometricRecoveryLogs: z
+    .array(
+      z.object({
+        date: localDateStringSchema,
+        sleepDurationMins: z.number().int().min(0).max(1440).nullable().optional(),
+        timeInBedMins: z.number().int().min(0).max(1440).nullable().optional(),
+        sleepEfficiencyPct: z.number().min(0).max(100).nullable().optional(),
+        deepSleepMins: z.number().int().min(0).max(1440).nullable().optional(),
+        remSleepMins: z.number().int().min(0).max(1440).nullable().optional(),
+        lightSleepMins: z.number().int().min(0).max(1440).nullable().optional(),
+        awakeMins: z.number().int().min(0).max(1440).nullable().optional(),
+        sleepStartAt: dateString.nullable().optional(),
+        sleepEndAt: dateString.nullable().optional(),
+        hrvRmssdMs: z.number().min(1).max(300).nullable().optional(),
+        restingHrBpm: z.number().min(25).max(220).nullable().optional(),
+        respiratoryRate: z.number().min(4).max(60).nullable().optional(),
+        spo2Pct: z.number().min(50).max(100).nullable().optional(),
+        skinTempDeltaC: z.number().min(-5).max(5).nullable().optional(),
+        readinessScore: z.number().min(0).max(100).nullable().optional(),
+        manualLockedFields: z.array(z.string().max(64)).max(30).optional(),
+        source: z.nativeEnum(DataSource).optional(),
+        lastPayloadHash: z.string().max(128).nullable().optional(),
+        syncedAt: dateString.optional(),
+        createdAt: dateString.optional(),
+        updatedAt: dateString.optional(),
+      }),
+    )
+    .max(20000)
+    .optional(),
+  subjectiveCheckIns: z
+    .array(
+      z.object({
+        date: localDateStringSchema,
+        energyScore: z.number().int().min(1).max(5).nullable().optional(),
+        sorenessScore: z.number().int().min(1).max(5).nullable().optional(),
+        stressScore: z.number().int().min(1).max(5).nullable().optional(),
+        sleepQuality: z.number().int().min(1).max(5).nullable().optional(),
+        jointPainNotes: z.string().max(500).nullable().optional(),
+        notes: z.string().max(500).nullable().optional(),
+        source: z.nativeEnum(DataSource).optional(),
+        createdAt: dateString.optional(),
+        updatedAt: dateString.optional(),
+      }),
+    )
+    .max(20000)
+    .optional(),
+  dailyActivityLogs: z
+    .array(
+      z.object({
+        date: localDateStringSchema,
+        steps: z.number().int().min(0).max(150000).nullable().optional(),
+        distanceM: z.number().int().min(0).max(MAX_DISTANCE_M).nullable().optional(),
+        activeCalories: z.number().int().min(0).max(20000).nullable().optional(),
+        totalCaloriesBurned: z.number().int().min(0).max(20000).nullable().optional(),
+        zone2Mins: z.number().int().min(0).max(1440).nullable().optional(),
+        hiitMins: z.number().int().min(0).max(1440).nullable().optional(),
+        moderateActiveMins: z.number().int().min(0).max(1440).nullable().optional(),
+        vigorousActiveMins: z.number().int().min(0).max(1440).nullable().optional(),
+        wearableWorkoutsJson: z.unknown().nullable().optional(),
+        manualLockedFields: z.array(z.string().max(64)).max(30).optional(),
+        source: z.nativeEnum(DataSource).optional(),
+        lastPayloadHash: z.string().max(128).nullable().optional(),
+        syncedAt: dateString.optional(),
+        createdAt: dateString.optional(),
+        updatedAt: dateString.optional(),
+      }),
+    )
+    .max(20000)
+    .optional(),
+  dayContextTags: z
+    .array(
+      z.object({
+        date: localDateStringSchema,
+        tag: z.nativeEnum(DayContextType),
+        excludeFromTdee: z.boolean().optional(),
+        excludeFromBaseline: z.boolean().optional(),
+        notes: z.string().max(500).nullable().optional(),
+        source: z.nativeEnum(DataSource).optional(),
+        createdAt: dateString.optional(),
+        updatedAt: dateString.optional(),
+      }),
+    )
+    .max(20000)
+    .optional(),
+  periodRollups: z
+    .array(
+      z.object({
+        phaseKey: z.string().min(1).max(64).nullable().optional(),
+        cadence: z.nativeEnum(RollupCadence),
+        windowStart: localDateStringSchema,
+        windowEnd: localDateStringSchema,
+        inlineStatus: z.nativeEnum(InlineStatus),
+        phaseExitReady: z.boolean(),
+        flagsJson: z.unknown(),
+        metricsJson: z.unknown(),
+        computedAt: dateString.optional(),
+      }),
+    )
+    .max(10000)
+    .optional(),
+  metaRulePolicies: z
+    .array(
+      z.object({
+        version: z.number().int().min(1).max(10000),
+        name: z.string().trim().min(1).max(120),
+        isActive: z.boolean(),
+        rulesJson: z.unknown(),
+        systemGuidance: z.string().max(2000).nullable().optional(),
+        createdAt: dateString.optional(),
+        updatedAt: dateString.optional(),
+      }),
+    )
+    .max(1000)
+    .optional(),
+  adjustmentLedger: z
+    .array(
+      z.object({
+        exportKey: z.string().min(1).max(64),
+        phaseKey: z.string().min(1).max(64).nullable().optional(),
+        correlationId: z.string().max(64).nullable().optional(),
+        category: z.nativeEnum(AdjustmentCategory),
+        status: z.nativeEnum(AdjustmentStatus),
+        triggerAuditSnapshotId: z.string().max(128).nullable().optional(),
+        summary: z.string().max(2000),
+        rationale: z.string().max(2000),
+        beforeStateJson: z.unknown(),
+        afterStateJson: z.unknown(),
+        diffJson: z.unknown(),
+        revertedByKey: z.string().min(1).max(64).nullable().optional(),
+        createdBySource: z.nativeEnum(DataSource).optional(),
+        createdAt: dateString.optional(),
+      }),
+    )
+    .max(20000)
     .optional(),
 });
 
@@ -867,10 +1437,22 @@ export async function POST(req: Request) {
 
     await db.$transaction(
       async (tx) => {
-        // 1. Purge the user's existing data. Order matters where there is no
-        //    cascade: sets before sessions and exercises, goals before
-        //    exercises. Conversations cascade their messages; programs
-        //    cascade workouts and program exercises.
+        // 1. Purge the user's existing data in exact FK-safe order (children
+        //    before parents). McpCommitReceipt and WearableConnection are
+        //    intentionally excluded from destructive backup restore.
+        await tx.adjustmentLedger.deleteMany({ where: { userId } });
+        await tx.periodRollup.deleteMany({ where: { userId } });
+        await tx.phaseTarget.deleteMany({ where: { userId } });
+        await tx.phase.deleteMany({ where: { userId } });
+        await tx.goal.deleteMany({ where: { userId } });
+        await tx.metaRulePolicy.deleteMany({ where: { userId } });
+        await tx.dayContextTag.deleteMany({ where: { userId } });
+        await tx.dailyActivityLog.deleteMany({ where: { userId } });
+        await tx.subjectiveCheckIn.deleteMany({ where: { userId } });
+        await tx.biometricRecoveryLog.deleteMany({ where: { userId } });
+        await tx.nutritionLog.deleteMany({ where: { userId } });
+        await tx.bodyMeasurement.deleteMany({ where: { userId } });
+        await tx.volumeTarget.deleteMany({ where: { userId } });
         await tx.set.deleteMany({ where: { session: { userId } } });
         // The restore recreates every set under a new id, so the MCP backfill
         // audits of the purged sets could never be undone again: drop them.
@@ -884,10 +1466,11 @@ export async function POST(req: Request) {
         await tx.conversation.deleteMany({ where: { userId } });
         // workouts/programExercises cascade via Program.
         await tx.program.deleteMany({ where: { userId } });
+        await tx.exerciseMuscleCredit.deleteMany({ where: { exercise: { userId } } });
         await tx.exercise.deleteMany({ where: { userId } });
 
-        // 2. Profile (v2): restore onto the current account. Identity fields
-        //    (email, password) are never touched.
+        // 2. Profile (v2 + v19): update existing User row (never insert User).
+        //    Identity fields (email, password) are never touched.
         if (payload.profile) {
           const p = payload.profile;
           await tx.user.update({
@@ -902,6 +1485,11 @@ export async function POST(req: Request) {
               ...(p.heightCm !== undefined ? { heightCm: p.heightCm } : {}),
               ...(p.goal !== undefined ? { goal: p.goal } : {}),
               ...(p.weeklyFrequency !== undefined ? { weeklyFrequency: p.weeklyFrequency } : {}),
+              ...(p.coachNote !== undefined ? { coachNote: p.coachNote ? p.coachNote : null } : {}),
+              ...(p.timezone !== undefined ? { timezone: p.timezone } : {}),
+              ...(p.wearableIngestMode !== undefined
+                ? { wearableIngestMode: p.wearableIngestMode }
+                : {}),
               ...(p.unit !== undefined ? { unit: p.unit } : {}),
               ...(p.distanceUnit !== undefined ? { distanceUnit: p.distanceUnit } : {}),
               ...(p.effortScale !== undefined ? { effortScale: p.effortScale } : {}),
@@ -912,7 +1500,7 @@ export async function POST(req: Request) {
           });
         }
 
-        // 3. Recreate the exercises; we keep a name -> id index to link them.
+        // 3. Recreate the exercises (+ nested muscleCredits, v19); keep name -> id map.
         const exerciseIdByName = new Map<string, string>();
         // Names of the CARDIO exercises: only they may carry a cardio target
         // (issue #558), the same rule the live routes enforce.
@@ -933,6 +1521,23 @@ export async function POST(req: Request) {
           });
           exerciseIdByName.set(e.name, created.id);
           if (e.category === 'CARDIO') cardioExerciseNames.add(e.name);
+          if (e.muscleCredits && e.muscleCredits.length > 0) {
+            const seenCreditMuscles = new Set<MuscleGroup>();
+            const creditRows = e.muscleCredits.flatMap((mc) => {
+              if (seenCreditMuscles.has(mc.muscleGroup)) return [];
+              seenCreditMuscles.add(mc.muscleGroup);
+              return [
+                {
+                  exerciseId: created.id,
+                  muscleGroup: mc.muscleGroup,
+                  creditFactor: mc.creditFactor,
+                },
+              ];
+            });
+            if (creditRows.length > 0) {
+              await tx.exerciseMuscleCredit.createMany({ data: creditRows });
+            }
+          }
         }
 
         // 4. Saved gyms are recreated after exercises so per-exercise
@@ -1243,6 +1848,10 @@ export async function POST(req: Request) {
           weightKg: b.weightKg,
           measuredAt: new Date(b.measuredAt),
           note: b.note ?? null,
+          localDate: b.localDate ? localDateToUtcDate(b.localDate) : null,
+          fasted: b.fasted ?? true,
+          scaleBodyFatPct: b.scaleBodyFatPct ?? null,
+          source: b.source ?? DataSource.MANUAL_UI,
         }));
         if (bodyweightRows.length > 0) {
           await tx.bodyweightEntry.createMany({ data: bodyweightRows });
@@ -1279,6 +1888,326 @@ export async function POST(req: Request) {
               })),
             });
           }
+        }
+
+        // 8. v18 omissions: VolumeTarget & BodyMeasurement (v19).
+        if (payload.volumeTargets && payload.volumeTargets.length > 0) {
+          const seenMuscles = new Set<MuscleGroup>();
+          const volumeRows = payload.volumeTargets.flatMap((v) => {
+            if (seenMuscles.has(v.muscleGroup) || v.mrv <= v.mev) return [];
+            seenMuscles.add(v.muscleGroup);
+            return [
+              {
+                userId,
+                muscleGroup: v.muscleGroup,
+                mev: v.mev,
+                mrv: v.mrv,
+                ...(v.createdAt ? { createdAt: new Date(v.createdAt) } : {}),
+                ...(v.updatedAt ? { updatedAt: new Date(v.updatedAt) } : {}),
+              },
+            ];
+          });
+          if (volumeRows.length > 0) {
+            await tx.volumeTarget.createMany({ data: volumeRows });
+          }
+        }
+
+        if (payload.bodyMeasurements && payload.bodyMeasurements.length > 0) {
+          await tx.bodyMeasurement.createMany({
+            data: payload.bodyMeasurements.map((m) => ({
+              userId,
+              site: m.site,
+              valueCm: m.valueCm,
+              measuredAt: new Date(m.measuredAt),
+              note: m.note ?? null,
+              localDate: m.localDate ? localDateToUtcDate(m.localDate) : null,
+              measurementState: m.measurementState ?? null,
+              waistKind: m.waistKind ?? null,
+              source: m.source ?? DataSource.MANUAL_UI,
+            })),
+          });
+        }
+
+        // 9. Control-loop Layer A: Goal -> Phase (re-linked via programIdByName) -> PhaseTarget.
+        const programIdByName = new Map(programs.map((p) => [p.name, p.id]));
+        const goalIdByKey = new Map<string, string>();
+        let restoredActiveGoal = false;
+        for (const g of payload.goals ?? []) {
+          const status =
+            g.status === GoalStatus.ACTIVE && restoredActiveGoal
+              ? GoalStatus.ARCHIVED
+              : g.status;
+          if (status === GoalStatus.ACTIVE) restoredActiveGoal = true;
+          const createdGoal = await tx.goal.create({
+            data: {
+              userId,
+              name: g.name,
+              goalType: g.goalType,
+              description: g.description ?? null,
+              startDate: localDateToUtcDate(g.startDate),
+              targetEndDate: g.targetEndDate ? localDateToUtcDate(g.targetEndDate) : null,
+              startWeightKg: g.startWeightKg ?? null,
+              targetWeightKg: g.targetWeightKg ?? null,
+              startBfPct: g.startBfPct ?? null,
+              targetBfPct: g.targetBfPct ?? null,
+              priorityMusclesJson:
+                g.priorityMusclesJson === null || g.priorityMusclesJson === undefined
+                  ? Prisma.DbNull
+                  : (g.priorityMusclesJson as Prisma.InputJsonValue),
+              status,
+              ...(g.createdAt ? { createdAt: new Date(g.createdAt) } : {}),
+            },
+          });
+          goalIdByKey.set(g.exportKey, createdGoal.id);
+        }
+
+        const phaseIdByKey = new Map<string, string>();
+        let restoredActivePhase = false;
+        for (const p of payload.phases ?? []) {
+          const goalId = goalIdByKey.get(p.goalKey);
+          if (!goalId) continue;
+          const status =
+            p.status === PhaseStatus.ACTIVE && restoredActivePhase
+              ? PhaseStatus.PLANNED
+              : p.status;
+          if (status === PhaseStatus.ACTIVE) restoredActivePhase = true;
+          const linkedProgramId = p.linkedProgramName
+            ? (programIdByName.get(p.linkedProgramName) ?? null)
+            : null;
+          const createdPhase = await tx.phase.create({
+            data: {
+              userId,
+              goalId,
+              name: p.name,
+              phaseType: p.phaseType,
+              sequenceOrder: p.sequenceOrder,
+              startDate: localDateToUtcDate(p.startDate),
+              plannedEndDate: localDateToUtcDate(p.plannedEndDate),
+              actualEndDate: p.actualEndDate ? localDateToUtcDate(p.actualEndDate) : null,
+              linkedProgramId,
+              exitCriteriaJson: p.exitCriteriaJson as Prisma.InputJsonValue,
+              notes: p.notes ?? null,
+              status,
+              ...(p.createdAt ? { createdAt: new Date(p.createdAt) } : {}),
+            },
+          });
+          phaseIdByKey.set(p.exportKey, createdPhase.id);
+        }
+
+        for (const t of payload.phaseTargets ?? []) {
+          const phaseId = phaseIdByKey.get(t.phaseKey);
+          if (!phaseId) continue;
+          await tx.phaseTarget.create({
+            data: {
+              userId,
+              phaseId,
+              version: t.version,
+              effectiveFrom: localDateToUtcDate(t.effectiveFrom),
+              effectiveTo: t.effectiveTo ? localDateToUtcDate(t.effectiveTo) : null,
+              supersededAt: t.supersededAt ? new Date(t.supersededAt) : null,
+              dailyKcalTarget: t.dailyKcalTarget,
+              proteinTargetG: t.proteinTargetG,
+              carbsTargetG: t.carbsTargetG,
+              fatTargetG: t.fatTargetG,
+              fiberTargetG: t.fiberTargetG ?? null,
+              kcalTolerancePct: t.kcalTolerancePct,
+              proteinFloorPct: t.proteinFloorPct,
+              weeklyKcalBudget: t.weeklyKcalBudget ?? null,
+              weeklySessionsTarget: t.weeklySessionsTarget,
+              muscleVolumeTargetsJson: t.muscleVolumeTargetsJson as Prisma.InputJsonValue,
+              muscleFreqTargetsJson:
+                t.muscleFreqTargetsJson === null || t.muscleFreqTargetsJson === undefined
+                  ? Prisma.DbNull
+                  : (t.muscleFreqTargetsJson as Prisma.InputJsonValue),
+              dailyStepsTarget: t.dailyStepsTarget,
+              weeklyCardioMinsTarget: t.weeklyCardioMinsTarget,
+              minSleepHours: t.minSleepHours ?? null,
+              targetSleepHours: t.targetSleepHours ?? null,
+              hrvFloorPctOfBaseline: t.hrvFloorPctOfBaseline ?? null,
+              rhrMaxDeltaAboveBaseline: t.rhrMaxDeltaAboveBaseline ?? null,
+              targetWeeklyWeightDeltaKg: t.targetWeeklyWeightDeltaKg,
+              weightDeltaToleranceKg: t.weightDeltaToleranceKg,
+              targetWeeklyBfDeltaPct: t.targetWeeklyBfDeltaPct ?? null,
+              changeReason: t.changeReason ?? null,
+              createdBySource: t.createdBySource ?? DataSource.MUSE_MCP,
+              ...(t.createdAt ? { createdAt: new Date(t.createdAt) } : {}),
+            },
+          });
+        }
+
+        // 10. Control-loop Layer B fact tables.
+        if (payload.nutritionLogs && payload.nutritionLogs.length > 0) {
+          await tx.nutritionLog.createMany({
+            data: payload.nutritionLogs.map((n) => ({
+              userId,
+              date: localDateToUtcDate(n.date),
+              calories: n.calories,
+              proteinG: n.proteinG,
+              carbsG: n.carbsG,
+              fatG: n.fatG,
+              fiberG: n.fiberG ?? null,
+              waterMl: n.waterMl ?? null,
+              mealCount: n.mealCount ?? null,
+              isCompleteDay: n.isCompleteDay ?? true,
+              notes: n.notes ?? null,
+              source: n.source ?? DataSource.MUSE_MCP,
+              lastPayloadHash: n.lastPayloadHash ?? null,
+              ...(n.createdAt ? { createdAt: new Date(n.createdAt) } : {}),
+            })),
+          });
+        }
+
+        if (payload.biometricRecoveryLogs && payload.biometricRecoveryLogs.length > 0) {
+          await tx.biometricRecoveryLog.createMany({
+            data: payload.biometricRecoveryLogs.map((b) => ({
+              userId,
+              date: localDateToUtcDate(b.date),
+              sleepDurationMins: b.sleepDurationMins ?? null,
+              timeInBedMins: b.timeInBedMins ?? null,
+              sleepEfficiencyPct: b.sleepEfficiencyPct ?? null,
+              deepSleepMins: b.deepSleepMins ?? null,
+              remSleepMins: b.remSleepMins ?? null,
+              lightSleepMins: b.lightSleepMins ?? null,
+              awakeMins: b.awakeMins ?? null,
+              sleepStartAt: b.sleepStartAt ? new Date(b.sleepStartAt) : null,
+              sleepEndAt: b.sleepEndAt ? new Date(b.sleepEndAt) : null,
+              hrvRmssdMs: b.hrvRmssdMs ?? null,
+              restingHrBpm: b.restingHrBpm ?? null,
+              respiratoryRate: b.respiratoryRate ?? null,
+              spo2Pct: b.spo2Pct ?? null,
+              skinTempDeltaC: b.skinTempDeltaC ?? null,
+              readinessScore: b.readinessScore ?? null,
+              manualLockedFields: b.manualLockedFields ?? [],
+              source: b.source ?? DataSource.MUSE_MCP,
+              lastPayloadHash: b.lastPayloadHash ?? null,
+              ...(b.syncedAt ? { syncedAt: new Date(b.syncedAt) } : {}),
+              ...(b.createdAt ? { createdAt: new Date(b.createdAt) } : {}),
+            })),
+          });
+        }
+
+        if (payload.subjectiveCheckIns && payload.subjectiveCheckIns.length > 0) {
+          await tx.subjectiveCheckIn.createMany({
+            data: payload.subjectiveCheckIns.map((s) => ({
+              userId,
+              date: localDateToUtcDate(s.date),
+              energyScore: s.energyScore ?? null,
+              sorenessScore: s.sorenessScore ?? null,
+              stressScore: s.stressScore ?? null,
+              sleepQuality: s.sleepQuality ?? null,
+              jointPainNotes: s.jointPainNotes ?? null,
+              notes: s.notes ?? null,
+              source: s.source ?? DataSource.MUSE_MCP,
+              ...(s.createdAt ? { createdAt: new Date(s.createdAt) } : {}),
+            })),
+          });
+        }
+
+        if (payload.dailyActivityLogs && payload.dailyActivityLogs.length > 0) {
+          await tx.dailyActivityLog.createMany({
+            data: payload.dailyActivityLogs.map((a) => ({
+              userId,
+              date: localDateToUtcDate(a.date),
+              steps: a.steps ?? null,
+              distanceM: a.distanceM ?? null,
+              activeCalories: a.activeCalories ?? null,
+              totalCaloriesBurned: a.totalCaloriesBurned ?? null,
+              zone2Mins: a.zone2Mins ?? null,
+              hiitMins: a.hiitMins ?? null,
+              moderateActiveMins: a.moderateActiveMins ?? null,
+              vigorousActiveMins: a.vigorousActiveMins ?? null,
+              wearableWorkoutsJson:
+                a.wearableWorkoutsJson === null || a.wearableWorkoutsJson === undefined
+                  ? Prisma.DbNull
+                  : (a.wearableWorkoutsJson as Prisma.InputJsonValue),
+              manualLockedFields: a.manualLockedFields ?? [],
+              source: a.source ?? DataSource.MUSE_MCP,
+              lastPayloadHash: a.lastPayloadHash ?? null,
+              ...(a.syncedAt ? { syncedAt: new Date(a.syncedAt) } : {}),
+              ...(a.createdAt ? { createdAt: new Date(a.createdAt) } : {}),
+            })),
+          });
+        }
+
+        if (payload.dayContextTags && payload.dayContextTags.length > 0) {
+          await tx.dayContextTag.createMany({
+            data: payload.dayContextTags.map((d) => ({
+              userId,
+              date: localDateToUtcDate(d.date),
+              tag: d.tag,
+              excludeFromTdee: d.excludeFromTdee ?? true,
+              excludeFromBaseline: d.excludeFromBaseline ?? true,
+              notes: d.notes ?? null,
+              source: d.source ?? DataSource.MUSE_MCP,
+              ...(d.createdAt ? { createdAt: new Date(d.createdAt) } : {}),
+            })),
+          });
+        }
+
+        // 11. Control-loop Layer C: PeriodRollup & MetaRulePolicy.
+        if (payload.periodRollups && payload.periodRollups.length > 0) {
+          await tx.periodRollup.createMany({
+            data: payload.periodRollups.map((r) => ({
+              userId,
+              phaseId: r.phaseKey ? (phaseIdByKey.get(r.phaseKey) ?? null) : null,
+              cadence: r.cadence,
+              windowStart: localDateToUtcDate(r.windowStart),
+              windowEnd: localDateToUtcDate(r.windowEnd),
+              inlineStatus: r.inlineStatus,
+              phaseExitReady: r.phaseExitReady,
+              flagsJson: r.flagsJson as Prisma.InputJsonValue,
+              metricsJson: r.metricsJson as Prisma.InputJsonValue,
+              ...(r.computedAt ? { computedAt: new Date(r.computedAt) } : {}),
+            })),
+          });
+        }
+
+        if (payload.metaRulePolicies && payload.metaRulePolicies.length > 0) {
+          await tx.metaRulePolicy.createMany({
+            data: payload.metaRulePolicies.map((m) => ({
+              userId,
+              version: m.version,
+              name: m.name,
+              isActive: m.isActive,
+              rulesJson: m.rulesJson as Prisma.InputJsonValue,
+              systemGuidance: m.systemGuidance ?? null,
+              ...(m.createdAt ? { createdAt: new Date(m.createdAt) } : {}),
+            })),
+          });
+        }
+
+        // 12. Two-pass AdjustmentLedger restore (re-link revertedById in pass 2).
+        const ledgerIdByKey = new Map<string, string>();
+        for (const a of payload.adjustmentLedger ?? []) {
+          const created = await tx.adjustmentLedger.create({
+            data: {
+              userId,
+              phaseId: a.phaseKey ? (phaseIdByKey.get(a.phaseKey) ?? null) : null,
+              correlationId: a.correlationId ?? null,
+              category: a.category,
+              status: a.status,
+              triggerAuditSnapshotId: a.triggerAuditSnapshotId ?? null,
+              summary: a.summary,
+              rationale: a.rationale,
+              beforeStateJson: a.beforeStateJson as Prisma.InputJsonValue,
+              afterStateJson: a.afterStateJson as Prisma.InputJsonValue,
+              diffJson: a.diffJson as Prisma.InputJsonValue,
+              revertedById: null,
+              createdBySource: a.createdBySource ?? DataSource.MUSE_MCP,
+              ...(a.createdAt ? { createdAt: new Date(a.createdAt) } : {}),
+            },
+          });
+          ledgerIdByKey.set(a.exportKey, created.id);
+        }
+        for (const a of payload.adjustmentLedger ?? []) {
+          if (!a.revertedByKey) continue;
+          const rowId = ledgerIdByKey.get(a.exportKey);
+          const revertedById = ledgerIdByKey.get(a.revertedByKey);
+          if (!rowId || !revertedById) continue;
+          await tx.adjustmentLedger.update({
+            where: { id: rowId },
+            data: { revertedById },
+          });
         }
       },
       { timeout: 60_000 },

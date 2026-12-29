@@ -99,6 +99,22 @@ export const settings = {
     distanceAuto: 'Automatycznie (zgodnie z jednostką ciężaru)',
     kilometers: 'Kilometry (km)',
     miles: 'Mile (mi)',
+    timezone: 'Strefa czasowa IANA',
+    timezoneDescription:
+      'Grupuje meldunki, diete i dane wearable wedlug lokalnego dnia kalendarzowego.',
+    timezoneInvalid: 'Podaj poprawna strefe IANA (np. UTC, Europe/Warsaw, Asia/Kolkata).',
+  },
+  wearables: {
+    title: 'Tryb integracji wearable',
+    description: 'Okresla sposob przesylania snu, HRV, tetna i aktywnosci do GymCoach.',
+    museTitle: 'Orkiestracja Muse (MCP)',
+    museDescription:
+      'Aktywny tryb. Zewnetrzna orkiestracja AI synchronizuje dane przez narzedzia MCP.',
+    activeBadge: 'Aktywny',
+    directTitle: 'Bezposrednia synchronizacja (Google Health v4)',
+    directDescription:
+      'Tylko przygotowany interfejs. OAuth i synchronizacja HTTP sa nieaktywne w tej wersji.',
+    provisionedBadge: 'Przygotowane (nieaktywne)',
   },
   backup: {
     title: 'Dane',
@@ -282,6 +298,31 @@ export const settings = {
         name: 'Historia treningów',
         description:
           'Zapisywanie minionych treningów z ich ćwiczeniami i seriami. Zapisane sesje nigdy nie są zmieniane ani usuwane. Zapisane serie liczą się do Twoich rekordów, celów i porad trenera.',
+      },
+      blueprintWrite: {
+        name: 'Cele i plan faz',
+        description:
+          'Tworzenie celów i faz, dostosowywanie celów faz oraz przejścia między fazami.',
+      },
+      nutritionWrite: {
+        name: 'Dziennik żywienia',
+        description:
+          'Zapisywanie i aktualizacja kalorii, makroskładników, błonnika, wody i oznaczeń pełnego dnia.',
+      },
+      recoveryWrite: {
+        name: 'Regeneracja i aktywność',
+        description:
+          'Synchronizacja danych biometrycznych, subiektywnych ocen, kroków, cardio i tagów kontekstu dnia.',
+      },
+      measurementsWrite: {
+        name: 'Pomiary ciała',
+        description:
+          'Zapisywanie codziennych ważeń, pomiarów U.S. Navy oraz obwodów mięśniowych.',
+      },
+      metaWrite: {
+        name: 'Zarządzanie regułami pętli',
+        description:
+          'Aktualizacja progów meta-reguł i kompensacyjne cofanie ostatniej zmiany w danej kategorii.',
       },
     },
     readyTitle: 'Adres URL konektora ChatGPT jest gotowy',

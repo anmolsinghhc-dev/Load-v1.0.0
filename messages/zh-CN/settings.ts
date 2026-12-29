@@ -97,6 +97,19 @@ export const settings = {
     distanceAuto: '自动（跟随重量单位）',
     kilometers: '公里（km）',
     miles: '英里（mi）',
+    timezone: 'IANA 时区',
+    timezoneDescription: '用于按本地日历日汇总打卡、营养和穿戴设备记录。',
+    timezoneInvalid: '请输入有效的 IANA 时区（例如 UTC、Asia/Shanghai、Asia/Kolkata）。',
+  },
+  wearables: {
+    title: '穿戴设备集成模式',
+    description: '配置睡眠、HRV、静息心率与活动数据同步到 GymCoach 的方式。',
+    museTitle: 'Muse 编排模式（MCP）',
+    museDescription: '当前启用。外部 AI 编排通过已鉴权的 MCP 工具同步穿戴指标。',
+    activeBadge: '已启用',
+    directTitle: '直连同步（Google Health v4）',
+    directDescription: '仅预留接口。此版本尚未启用 OAuth 凭据与直接 HTTP 同步。',
+    provisionedBadge: '已预留（未启用）',
   },
   backup: {
     title: '数据管理',
@@ -246,6 +259,31 @@ export const settings = {
         name: '训练记录',
         description:
           '记录过去的训练及其动作和组数。已保存的训练不会被修改或删除。记录的组数会计入你的个人纪录、目标和教练建议。',
+      },
+      blueprintWrite: {
+        name: '目标与阶段蓝图',
+        description:
+          '创建目标和阶段、调整双时态阶段目标，并在阶段之间进行切换。',
+      },
+      nutritionWrite: {
+        name: '营养日志',
+        description:
+          '记录并更新每日热量、三大营养素、膳食纤维、饮水量和完整记录标记。',
+      },
+      recoveryWrite: {
+        name: '恢复与活动',
+        description:
+          '同步穿戴设备生物指标、主观状态评估、每日步数、有氧和日期上下文标签。',
+      },
+      measurementsWrite: {
+        name: '身体测量',
+        description:
+          '记录每日体重（同步至个人资料体重）、U.S. Navy 体脂围度及肌肉围度。',
+      },
+      metaWrite: {
+        name: '控制环规则治理',
+        description:
+          '更新元规则策略阈值，并通过补偿版本回退某类别中最近的一次调整。',
       },
     },
     readyTitle: 'ChatGPT 连接地址已就绪',

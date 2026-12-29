@@ -24,12 +24,7 @@ import { resetRateLimits } from '@/lib/rate-limit';
 // confirming call may send the previewToken back and is refused with a
 // conflict when the previewed state changed.
 
-const GRANTABLE: McpScope[] = [
-  'programs:write',
-  'equipment:write',
-  'profile:write',
-  'sessions:write',
-];
+const GRANTABLE: McpScope[] = [...MCP_SCOPES];
 
 const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
 const openClients: Client[] = [];
@@ -122,6 +117,44 @@ async function seed(email: string) {
     include: { exercises: { orderBy: { order: 'asc' } } },
   });
   const [first, second] = workout.exercises;
+  const controlGoal = await db.goal.create({
+    data: {
+      userId: user.id,
+      name: `Preview goal ${email}`,
+      goalType: 'CUT',
+      startDate: new Date('2026-11-01T00:00:00.000Z'),
+      status: 'ACTIVE',
+    },
+  });
+  const controlPhase = await db.phase.create({
+    data: {
+      userId: user.id,
+      goalId: controlGoal.id,
+      name: 'Preview Cut Phase',
+      phaseType: 'CUT',
+      sequenceOrder: 1,
+      startDate: new Date('2026-11-01T00:00:00.000Z'),
+      plannedEndDate: new Date('2026-11-30T00:00:00.000Z'),
+      exitCriteriaJson: { schemaVersion: 1, criteria: [] },
+      status: 'ACTIVE',
+    },
+  });
+  await db.phaseTarget.create({
+    data: {
+      userId: user.id,
+      phaseId: controlPhase.id,
+      version: 1,
+      effectiveFrom: new Date('2026-11-01T00:00:00.000Z'),
+      dailyKcalTarget: 2200,
+      proteinTargetG: 160,
+      carbsTargetG: 220,
+      fatTargetG: 70,
+      weeklySessionsTarget: 4,
+      muscleVolumeTargetsJson: { schemaVersion: 1, targets: {} },
+      dailyStepsTarget: 10000,
+      targetWeeklyWeightDeltaKg: -0.5,
+    },
+  });
 
   // One call per covered tool, in an order where each still has what it
   // needs once the earlier ones are confirmed (the removal last).
@@ -167,6 +200,92 @@ async function seed(email: string) {
         exercises: [{ name: 'back squat', sets: [{ weight: 100, reps: 5, rir: 2 }] }],
       },
     ],
+    [
+      'create_goal_with_phases',
+      {
+        goal: {
+          name: 'Draft Goal',
+          goalType: 'LEAN_BULK',
+          startDate: '2026-12-01',
+          status: 'DRAFT',
+        },
+        phases: [
+          {
+            name: 'Bulk 1',
+            phaseType: 'LEAN_BULK',
+            sequenceOrder: 1,
+            startDate: '2026-12-01',
+            plannedEndDate: '2027-02-28',
+            exitCriteria: [],
+            initialTarget: {
+              dailyKcalTarget: 2900,
+              proteinTargetG: 170,
+              carbsTargetG: 360,
+              fatTargetG: 80,
+              weeklySessionsTarget: 4,
+              muscleVolumeTargets: {},
+              dailyStepsTarget: 9000,
+              targetWeeklyWeightDeltaKg: 0.25,
+            },
+          },
+        ],
+      },
+    ],
+    [
+      'propose_or_commit_target_adjustment',
+      {
+        phaseId: controlPhase.id,
+        effectiveFrom: '2026-11-10',
+        patch: { dailyKcalTarget: 2100 },
+        rationale: 'Preview adjustment',
+      },
+    ],
+    [
+      'mutate_meta_governance',
+      {
+        mutation: {
+          action: 'upsert_policy',
+          name: 'Preview policy',
+          rules: {
+            schemaVersion: 1,
+            minEvaluationWindowDays: 10,
+            minAdherenceForRecalibrationPct: 80,
+            minTrainingAdherencePct: 75,
+            minWeighInCompletenessPct: 50,
+            minNutritionCompletenessPct: 70,
+            phaseTransitionWashoutDays: 10,
+            washoutKcalThreshold: 300,
+            mnarIncompleteDayWarnPct: 20,
+            minDaysBetweenKcalAdjustments: 14,
+            maxSingleKcalStep: 250,
+            minProteinGPerKg: 1.6,
+            minSleepHours: 7.0,
+            hrvFloorPctOfBaseline: 85.0,
+            rhrMaxDeltaAboveBaseline: 4.0,
+            maxAvgDailySleepDebtHours: 1.0,
+            maxEffectiveRir: 4,
+            phaseStallMaxDeltaKgPerWeek: 0.05,
+            offTrackToleranceMultiplier: 2.0,
+            complianceWeights: {
+              nutritionKcal: 0.35,
+              nutritionProtein: 0.25,
+              trainingSessions: 0.25,
+              dailySteps: 0.15,
+            },
+            requireDryRunBeforeCommit: true,
+          },
+          rationale: 'Preview policy update',
+        },
+      },
+    ],
+    [
+      'transition_phase',
+      {
+        currentPhaseId: controlPhase.id,
+        actualEndDate: '2026-11-30',
+        rationale: 'Preview transition',
+      },
+    ],
   ];
   return {
     user,
@@ -196,6 +315,13 @@ async function userState(userId: string) {
     audit,
     sessions,
     sets,
+    goals,
+    phases,
+    phaseTargets,
+    metaRulePolicies,
+    adjustmentLedger,
+    periodRollups,
+    mcpCommitReceipts,
   ] = await Promise.all([
     db.user.findUniqueOrThrow({ where: { id: userId } }),
     db.program.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
@@ -215,6 +341,13 @@ async function userState(userId: string) {
     db.mcpWriteAudit.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
     db.session.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
     db.set.findMany({ where: { session: { userId } }, orderBy: { id: 'asc' } }),
+    db.goal.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
+    db.phase.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
+    db.phaseTarget.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
+    db.metaRulePolicy.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
+    db.adjustmentLedger.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
+    db.periodRollup.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
+    db.mcpCommitReceipt.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
   ]);
   return JSON.stringify({
     user,
@@ -229,6 +362,13 @@ async function userState(userId: string) {
     audit,
     sessions,
     sets,
+    goals,
+    phases,
+    phaseTargets,
+    metaRulePolicies,
+    adjustmentLedger,
+    periodRollups,
+    mcpCommitReceipts,
   });
 }
 
