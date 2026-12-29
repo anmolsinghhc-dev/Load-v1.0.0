@@ -104,7 +104,7 @@ test('control-loop full flow: profile, blueprint, daily/weekly/bi-weekly check-i
   await page.goto('/control-loop');
   await expect(page.getByText('Compliance vs. Calibration')).toBeVisible();
   await expect(page.getByText('Adaptive TDEE')).toBeVisible();
-  await expect(page.getByText('EWMA Weight Trend')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'EWMA Weight Trend' })).toBeVisible();
   await expect(page.getByText('Navy BF% & LBM')).toBeVisible();
   await expect(page.getByText('Adjustment Ledger')).toBeVisible();
   await expect(page.getByText(/TRAVEL/)).toBeVisible();
