@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   if (!principal) return Response.json({ status: 'unauthorized' }, { status: 401 });
   return Response.json({
     status: 'ok',
-    service: 'gymcoach-mcp',
+    service: 'load-mcp',
     // Kept for existing monitors: true when the token can call a write tool.
     canWrite: hasMcpWriteAccess(principal.scopes),
     scopes: principal.scopes,

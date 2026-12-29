@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  createGymCoachMcpServer,
+  createLoadMcpServer,
   GYMCOACH_MCP_GRANTABLE_SCOPES,
   GYMCOACH_MCP_SCOPE_TOOLS,
   hasMcpWriteAccess,
@@ -24,7 +24,7 @@ interface ScopeIndex {
   capabilities: Record<string, { read?: string[]; write?: string[] }>;
 }
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 afterEach(async () => {
@@ -33,7 +33,7 @@ afterEach(async () => {
 });
 
 async function capabilityIndex(scopes: readonly McpScope[]) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: { tokenId: 'token-scopes', userId: 'user-1', scopes },
     baseUrl: 'https://gymcoach.example',
   });

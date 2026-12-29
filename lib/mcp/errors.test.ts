@@ -113,8 +113,8 @@ describe('guardToolHandler', () => {
 
   it('lets a deliberate error keep its own message', async () => {
     const guarded = guardToolHandler(async () => {
-      throw new Error('This GymCoach MCP token is read-only.');
+      throw new Error('This Load MCP token is read-only.');
     });
-    await expect(guarded()).rejects.toThrow('This GymCoach MCP token is read-only.');
+    await expect(guarded()).rejects.toThrow('This Load MCP token is read-only.');
   });
 });

@@ -3,7 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db';
 import {
-  createGymCoachMcpServer,
+  createLoadMcpServer,
   GYMCOACH_MCP_GRANTABLE_SCOPES,
   GYMCOACH_MCP_SCOPE_TOOLS,
 } from '@/lib/mcp/server';
@@ -17,7 +17,7 @@ import { buildProgramFromGenerated } from '@/lib/program-generation';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 afterEach(async () => {
@@ -26,7 +26,7 @@ afterEach(async () => {
 });
 
 async function connect(userId: string, scopes: readonly McpScope[]) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     // One limiter bucket per scope set, so the denial matrix never meets the
     // per-token write limit.
     principal: { tokenId: `token-${userId}-${scopes.join('+') || 'none'}`, userId, scopes },

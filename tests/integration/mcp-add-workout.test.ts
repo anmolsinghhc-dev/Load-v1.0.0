@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db';
-import { createGymCoachMcpServer } from '@/lib/mcp/server';
+import { createLoadMcpServer } from '@/lib/mcp/server';
 import { addWorkoutToProgram, buildProgramFromGenerated } from '@/lib/program-generation';
 import type { GeneratedWorkout } from '@/lib/schemas/program-generation';
 import { MCP_LEGACY_WRITE_SCOPES } from '@/lib/mcp/scopes';
@@ -12,7 +12,7 @@ import { MCP_LEGACY_WRITE_SCOPES } from '@/lib/mcp/scopes';
 // add_program_exercise (one exercise inside an existing day). add_workout
 // appends a real session to the program the trainee already follows.
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 afterEach(async () => {
@@ -21,7 +21,7 @@ afterEach(async () => {
 });
 
 async function connect(userId: string, canWrite = true) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: {
       tokenId: `token-${userId}`,
       userId,

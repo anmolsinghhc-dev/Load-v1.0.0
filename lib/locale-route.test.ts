@@ -20,7 +20,7 @@ describe('POST /api/locale', () => {
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ locale: 'zh-CN' });
-    expect(response.headers.get('set-cookie')).toContain('gymcoach.locale=zh-CN');
+    expect(response.headers.get('set-cookie')).toContain('load.locale=zh-CN');
   });
 
   afterEach(() => {
@@ -34,7 +34,7 @@ describe('POST /api/locale', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(await response.json()).toEqual({ locale: 'ru' });
-    expect(cookie).toContain('gymcoach.locale=ru');
+    expect(cookie).toContain('load.locale=ru');
     expect(cookie).toContain('Path=/');
     expect(cookie).toContain('Max-Age=31536000');
     expect(cookie).toContain('SameSite=lax');
@@ -143,7 +143,7 @@ describe('POST /api/locale', () => {
       ),
     );
     expect(proxied.status).toBe(200);
-    expect(proxied.headers.get('set-cookie')).toContain('gymcoach.locale=fr');
+    expect(proxied.headers.get('set-cookie')).toContain('load.locale=fr');
 
     // Two proxies in a row append to the header; the browser-facing host comes first.
     const chained = await POST(

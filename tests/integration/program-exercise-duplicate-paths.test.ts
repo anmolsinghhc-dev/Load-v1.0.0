@@ -3,7 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/lib/db';
 import { getCurrentUserId } from '@/lib/auth';
-import { createGymCoachMcpServer } from '@/lib/mcp/server';
+import { createLoadMcpServer } from '@/lib/mcp/server';
 import { buildProgramFromGenerated } from '@/lib/program-generation';
 
 // Issue #426: #425 refused a duplicate exercise on POST only. The live runner
@@ -131,7 +131,7 @@ describe('PUT /api/program-exercises/[id] (issue #426)', () => {
   });
 });
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 afterEach(async () => {
@@ -140,7 +140,7 @@ afterEach(async () => {
 });
 
 async function connect(userId: string) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: { tokenId: `token-${userId}`, userId, scopes: MCP_LEGACY_WRITE_SCOPES },
     baseUrl: 'https://gymcoach.example',
   });

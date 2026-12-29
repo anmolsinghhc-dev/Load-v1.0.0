@@ -1,6 +1,6 @@
-# Contributing to GymCoach
+# Contributing to Load
 
-Thanks for your interest in improving GymCoach. External issues and pull
+Thanks for your interest in improving Load. External issues and pull
 requests are welcome and encouraged. This guide covers the local setup, the
 checks your changes should pass, and - because this repo is largely maintained
 by an autonomous AI loop - an honest description of how your contribution is
@@ -109,7 +109,7 @@ docker compose -f docker-compose.test.yml down
 
 # With Podman (if you prefer podman over docker):
 podman-compose -f docker-compose.test.yml up -d
-DATABASE_URL='postgresql://gymcoach_test:gymcoach_test@localhost:5434/gymcoach_test' \
+DATABASE_URL='postgresql://load_test:load_test@localhost:5434/load_test' \
   npx prisma migrate deploy
 npm run test:integration
 npm run build && npm run test:e2e

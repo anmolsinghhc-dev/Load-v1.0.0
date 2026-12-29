@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/lib/db';
 import { getCurrentUserId } from '@/lib/auth';
 import { consumeMcpWriteQuota, MCP_WRITE_RATE_LIMIT } from '@/lib/mcp/limits';
-import { createGymCoachMcpServer, GYMCOACH_MCP_SCOPE_TOOLS } from '@/lib/mcp/server';
+import { createLoadMcpServer, GYMCOACH_MCP_SCOPE_TOOLS } from '@/lib/mcp/server';
 import { MCP_SCOPES, type McpScope } from '@/lib/mcp/scopes';
 import {
   MCP_WRITE_AUDIT_MAX_FAILURE_ROWS,
@@ -31,7 +31,7 @@ import { GET as getTokenAudit } from '@/app/api/mcp-tokens/[id]/audit/route';
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const GRANTABLE: McpScope[] = [...MCP_SCOPES];
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 beforeEach(() => {
@@ -46,7 +46,7 @@ afterEach(async () => {
 });
 
 async function connect(userId: string, tokenId: string, scopes: readonly McpScope[]) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: { tokenId, userId, scopes },
     baseUrl: 'https://gymcoach.example',
   });
@@ -595,7 +595,7 @@ describe('MCP write audit log', () => {
   it('caps the argument summary: long text cut, image bytes left out, tokens redacted', async () => {
     const { user, equipment, programId } = await seed('mcp-audit-caps@test.dev');
     const client = await connect(user.id, 'token-audit-caps', GRANTABLE);
-    const longDescription = `gmc_${'s'.repeat(40)} ${'word '.repeat(300)}`.trim();
+    const longDescription = `ld_${'s'.repeat(40)} ${'word '.repeat(300)}`.trim();
 
     const renamed = await client.callTool({
       name: 'update_program_metadata',
@@ -621,7 +621,7 @@ describe('MCP write audit log', () => {
     expect(values.name).toBe('Capped');
     expect(values.description.length).toBeLessThan(MCP_WRITE_AUDIT_SUMMARY_MAX_STRING + 30);
     expect(values.description).toContain('[redacted]');
-    expect(values.description).not.toContain('gmc_');
+    expect(values.description).not.toContain('ld_');
     expect(JSON.stringify(metadata.argsSummary).length).toBeLessThanOrEqual(
       MCP_WRITE_AUDIT_SUMMARY_MAX_CHARS,
     );
@@ -829,7 +829,7 @@ describe('MCP write audit retention', () => {
         userId,
         name: id,
         tokenHash: `hash-${id}`,
-        tokenPrefix: 'gmc_test...',
+        tokenPrefix: 'ld_test...',
         scopes: ['programs:write'],
         revokedAt: revoked ? new Date('2026-12-01T00:00:00.000Z') : null,
       },
@@ -1124,7 +1124,7 @@ describe('GET /api/mcp-tokens/[id]/audit', () => {
         userId: user.id,
         name: 'ChatGPT',
         tokenHash: 'hash-route-a',
-        tokenPrefix: 'gmc_route...',
+        tokenPrefix: 'ld_route...',
         scopes: ['programs:write'],
       },
     });

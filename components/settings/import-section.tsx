@@ -151,8 +151,8 @@ const FORMAT_META: Record<
     fileKind: 'CSV',
   },
   GYMCOACH: {
-    label: 'GymCoach',
-    source: 'a GymCoach history CSV',
+    label: 'Load (legacy GymCoach CSV)',
+    source: 'a Load / GymCoach history CSV',
     endpoint: '/api/import/gymcoach',
     exportHint: 'gymcoach',
     hasUnitToggle: false,
@@ -452,7 +452,7 @@ export function ImportSection({ distanceUnit = 'km' }: { distanceUnit?: Distance
               <SelectContent>
                 <SelectItem value="STRONG">Strong</SelectItem>
                 <SelectItem value="HEVY">Hevy</SelectItem>
-                <SelectItem value="GYMCOACH">GymCoach CSV</SelectItem>
+                <SelectItem value="GYMCOACH">Load / GymCoach CSV</SelectItem>
                 <SelectItem value="TCX">{t('file', { format: 'TCX' })}</SelectItem>
                 <SelectItem value="GPX">{t('file', { format: 'GPX' })}</SelectItem>
                 <SelectItem value="FIT">{t('file', { format: 'FIT' })}</SelectItem>

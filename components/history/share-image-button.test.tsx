@@ -8,7 +8,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
 
 const card: ShareCardData = {
-  appName: 'GymCoach',
+  appName: 'Load',
   title: 'Leg day',
   date: 'November 17, 2026',
   stats: [
@@ -23,7 +23,7 @@ const card: ShareCardData = {
   ],
   more: '+ 3 more exercises',
   empty: null,
-  fileName: 'gymcoach-2026-11-17.png',
+  fileName: 'load-2026-11-17.png',
 };
 
 // jsdom has no canvas: a recording 2D context where every character is 20px
@@ -124,7 +124,7 @@ describe('ShareImageButton (issue #576)', () => {
     expect(data.title).toBe('Leg day');
     expect(data.files).toHaveLength(1);
     expect(data.files[0]).toBeInstanceOf(File);
-    expect(data.files[0]!.name).toBe('gymcoach-2026-11-17.png');
+    expect(data.files[0]!.name).toBe('load-2026-11-17.png');
     expect(data.files[0]!.type).toBe('image/png');
     expect(canShare).toHaveBeenCalledWith(data);
     // Shared, not downloaded, and no toast on top of the share sheet.
@@ -151,7 +151,7 @@ describe('ShareImageButton (issue #576)', () => {
 
     const drawn = ctx.fillText.mock.calls.map((call) => String(call[0]));
     for (const expected of [
-      'GymCoach',
+      'Load',
       'Leg day',
       'November 17, 2026',
       'Duration',
@@ -188,7 +188,7 @@ describe('ShareImageButton (issue #576)', () => {
     expect(navigator.share).not.toHaveBeenCalled();
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(createObjectURL.mock.calls[0]![0]).toBeInstanceOf(File);
-    expect(downloads).toEqual([{ href: 'blob:card', download: 'gymcoach-2026-11-17.png' }]);
+    expect(downloads).toEqual([{ href: 'blob:card', download: 'load-2026-11-17.png' }]);
     // The temporary link is gone and the object URL is released.
     expect(document.querySelector('a[download]')).toBeNull();
     await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:card'));

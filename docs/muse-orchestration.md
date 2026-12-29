@@ -1,13 +1,13 @@
-# Muse Orchestration Runbook (GymCoach Control-Loop Extension)
+# Muse Orchestration Runbook (Load Control-Loop Extension)
 
-This document defines how **Muse** (external AI orchestrator) operates the GymCoach Closed-Loop Physique and Hypertrophy Control System over the authenticated Streamable HTTP MCP endpoint at `/mcp`.
+This document defines how **Muse** (external AI orchestrator) operates the Load Closed-Loop Physique and Hypertrophy Control System over the authenticated Streamable HTTP MCP endpoint at `/mcp`.
 
 ## 1. Architecture & Operating Mode
 
 - **Active Wearable Mode:** `MUSE_ORCHESTRATED`
-  - Muse extracts sleep, HRV, RHR, respiratory rate, SpO2, skin temperature, steps, active calories, zone minutes, and standalone cardio workouts from `fitbit-health-mcp` and writes normalized records into GymCoach via batch-native MCP tools.
+  - Muse extracts sleep, HRV, RHR, respiratory rate, SpO2, skin temperature, steps, active calories, zone minutes, and standalone cardio workouts from `fitbit-health-mcp` and writes normalized records into Load via batch-native MCP tools.
 - **Provisioned Interface Only:** `DIRECT_PROVIDER_SYNC` (`WearableProviderAdapter` in `lib/wearables/provider.ts` and `WearableConnection` metadata table). Direct Google Health API v4 HTTP clients, OAuth routes, and encrypted token storage are deferred until live credentials exist for E2E verification.
-- **Single Source of Truth:** All trends (continuous-time EWMA, OLS velocity, washout-aware adaptive TDEE, U.S. Navy BF%, LBM/FM, fractional muscle-group sets, cardio overlap dedup, median/IQR recovery baselines, signed adherence) are computed deterministically by GymCoach inside `get_inline_audit`. Muse consumes `InlineAuditSnapshot` and applies coaching judgment against the active `MetaRulePolicy`.
+- **Single Source of Truth:** All trends (continuous-time EWMA, OLS velocity, washout-aware adaptive TDEE, U.S. Navy BF%, LBM/FM, fractional muscle-group sets, cardio overlap dedup, median/IQR recovery baselines, signed adherence) are computed deterministically by Load inside `get_inline_audit`. Muse consumes `InlineAuditSnapshot` and applies coaching judgment against the active `MetaRulePolicy`.
 
 ## 2. Token Scopes (Least Privilege)
 
@@ -29,7 +29,7 @@ Configure dedicated MCP connections in **Settings -> ChatGPT and MCP**:
 | `get_sleep_sessions` | `sync_recovery_and_activity` | `biometrics.{sleepDurationMins, timeInBedMins, deepSleepMins, remSleepMins, lightSleepMins, awakeMins, sleepEfficiencyPct, sleepStartAt, sleepEndAt}` | Bucket by **wake-up date** in `User.timezone`; convert seconds to minutes if needed. |
 | `get_daily_summary` / `get_metric_trend` | `sync_recovery_and_activity` | `biometrics.{hrvRmssdMs, restingHrBpm, respiratoryRate, spo2Pct, skinTempDeltaC}` | Same calendar date in `User.timezone`. |
 | `get_daily_summary` | `sync_recovery_and_activity` | `activity.{steps, distanceM, activeCalories, totalCaloriesBurned, zone2Mins, hiitMins, moderateActiveMins, vigorousActiveMins}` | Idempotent end-of-day refresh. |
-| `get_workouts` | `sync_recovery_and_activity` | `activity.wearableWorkoutsJson` (`{ schemaVersion: 1, workouts: [{ externalId, type, startAt, endAt, durationMins }] }`) | Do NOT log GymCoach resistance workouts again. Pass ISO timestamps (`startAt`, `endAt`) so server-side interval-overlap dedup works accurately. |
+| `get_workouts` | `sync_recovery_and_activity` | `activity.wearableWorkoutsJson` (`{ schemaVersion: 1, workouts: [{ externalId, type, startAt, endAt, durationMins }] }`) | Do NOT log Load resistance workouts again. Pass ISO timestamps (`startAt`, `endAt`) so server-side interval-overlap dedup works accurately. |
 
 ### Manual Lock Safety
 

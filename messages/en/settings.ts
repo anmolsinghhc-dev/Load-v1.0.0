@@ -102,7 +102,7 @@ export const settings = {
   },
   wearables: {
     title: 'Wearable integration mode',
-    description: 'Configure how sleep, HRV, resting heart rate, and activity logs enter GymCoach.',
+    description: 'Configure how sleep, HRV, resting heart rate, and activity logs enter Load.',
     museTitle: 'Muse Orchestrated (MCP)',
     museDescription:
       'Active mode. External AI orchestration syncs wearable metrics over authenticated MCP tools.',
@@ -194,7 +194,7 @@ export const settings = {
         'Bring your cardio workouts from Apple Health: {hint}. Preview here, then confirm.',
       chooseFile: 'Choose export.zip',
       privacy:
-        'The export is read on this device, however large it is: only workout summaries (type, date, duration, distance, heart rate) are sent to your GymCoach server. Strength workouts are skipped, and workouts already in your history are not imported twice.',
+        'The export is read on this device, however large it is: only workout summaries (type, date, duration, distance, heart rate) are sent to your Load server. Strength workouts are skipped, and workouts already in your history are not imported twice.',
       reading: 'Reading the export: {read} of {total} MB',
       sending: 'Sending batch {done} of {total}',
       waiting: 'Import limit reached, continuing in {seconds} s',
@@ -227,7 +227,7 @@ export const settings = {
       description: 'Bring your activities from Strava: {hint}. Preview here, then confirm.',
       chooseFile: 'Choose the Strava archive',
       privacy:
-        'The archive is unzipped on this device: only its activity files (FIT, GPX, TCX) are sent to your GymCoach server; photos and everything else are never read. Imports are limited to 10 requests a minute, so a long history takes a while: keep this tab open. Activities already in your history are not imported twice.',
+        'The archive is unzipped on this device: only its activity files (FIT, GPX, TCX) are sent to your Load server; photos and everything else are never read. Imports are limited to 10 requests a minute, so a long history takes a while: keep this tab open. Activities already in your history are not imported twice.',
       checking:
         'Checking the archive: {read} of {total} MB, {count, plural, one {# activity} other {# activities}} checked',
       importing:
@@ -248,7 +248,7 @@ export const settings = {
       withoutFile:
         '{count, plural, one {# activity} other {# activities}} without a file (entered by hand on Strava) will be skipped',
       unsupported:
-        '{count, plural, one {# file} other {# files}} in a format GymCoach does not read will be skipped',
+        '{count, plural, one {# file} other {# files}} in a format Load does not read will be skipped',
       tooLarge: '{count, plural, one {# file} other {# files}} over 5 MB will be skipped',
       unreadableFiles:
         '{count, plural, one {# file} other {# files}} that could not be read will be skipped',
@@ -260,7 +260,7 @@ export const settings = {
   mcp: {
     title: 'ChatGPT and MCP',
     description:
-      'Connect an external AI agent to your GymCoach data. Tokens can be revoked at any time.',
+      'Connect an external AI agent to your Load data. Tokens can be revoked at any time.',
     keyName: 'Connection name',
     create: 'Create connection',
     created: 'MCP connection created.',

@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db';
-import { createGymCoachMcpServer } from '@/lib/mcp/server';
+import { createLoadMcpServer } from '@/lib/mcp/server';
 import { MCP_SCOPES, type McpScope } from '@/lib/mcp/scopes';
 import { resetCommitReceiptSweepThrottle } from '@/lib/mcp/control-loop-tools';
 import { resetMcpWriteAuditThrottles } from '@/lib/mcp/write-audit';
@@ -10,7 +10,7 @@ import { resetRateLimits } from '@/lib/rate-limit';
 import { STARTER_META_POLICY_RULES } from '@/lib/schemas/control-loop';
 import { localDateToUtcDate } from '@/lib/control-loop/dates';
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 beforeEach(() => {
@@ -25,7 +25,7 @@ afterEach(async () => {
 });
 
 async function connect(userId: string, tokenId: string, scopes: readonly McpScope[]) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: { tokenId, userId, scopes },
     baseUrl: 'https://gymcoach.example',
   });

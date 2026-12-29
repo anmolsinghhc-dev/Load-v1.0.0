@@ -10,7 +10,7 @@ import { formatWeight } from '@/lib/units';
 // and is unit-testable without a translator or a canvas. Drawing lives in
 // lib/share-card-canvas.ts.
 
-export const SHARE_CARD_APP_NAME = 'GymCoach';
+export const SHARE_CARD_APP_NAME = 'Load';
 
 // A social portrait card (4:5).
 export const SHARE_CARD_WIDTH = 1080;
@@ -211,7 +211,7 @@ export function buildShareCard(input: ShareCardInput, options: ShareCardOptions)
     })),
     more: hidden > 0 ? labels.more(hidden) : null,
     empty: exercises.length === 0 ? labels.noSets : null,
-    fileName: `gymcoach-${input.dateKey}.png`,
+    fileName: `load-${input.dateKey}.png`,
   };
 }
 

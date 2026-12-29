@@ -127,7 +127,7 @@ export async function GET(req: Request) {
 }
 
 function buildFilename(month: string | null, programId: string | null): string {
-  const parts = ['gymcoach-history'];
+  const parts = ['load-history'];
   if (month) parts.push(month);
   if (programId) parts.push(`prog-${programId.slice(0, 8)}`);
   if (parts.length === 1) parts.push(new Date().toISOString().slice(0, 10));

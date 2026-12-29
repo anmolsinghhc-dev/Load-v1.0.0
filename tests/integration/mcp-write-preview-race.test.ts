@@ -3,7 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/lib/db';
 import { MAX_GYM_EQUIPMENT_PER_GYM, upsertOwnedGymEquipment } from '@/lib/gym-equipment';
-import { createGymCoachMcpServer } from '@/lib/mcp/server';
+import { createLoadMcpServer } from '@/lib/mcp/server';
 import { resetMcpWriteAuditThrottles } from '@/lib/mcp/write-audit';
 import { buildProgramFromGenerated } from '@/lib/program-generation';
 import { resetRateLimits } from '@/lib/rate-limit';
@@ -27,7 +27,7 @@ vi.mock('@/lib/mcp/write-preview', async (importOriginal) => {
   };
 });
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 beforeEach(() => {
@@ -43,7 +43,7 @@ afterEach(async () => {
 });
 
 async function connect(userId: string, tokenId: string) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: { tokenId, userId, scopes: ['programs:write', 'equipment:write'] },
     baseUrl: 'https://gymcoach.example',
   });

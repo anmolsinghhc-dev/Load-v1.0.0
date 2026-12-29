@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db';
-import { createGymCoachMcpServer } from '@/lib/mcp/server';
+import { createLoadMcpServer } from '@/lib/mcp/server';
 
 // Issue #616: add_program_exercise accepted a cardio target (the shared
 // generated-exercise schema allows one) and dropped it while reporting
@@ -10,7 +10,7 @@ import { createGymCoachMcpServer } from '@/lib/mcp/server';
 // the trainee's catalog decides what is cardio, a target is saved on a cardio
 // exercise and refused, with nothing written, on a strength one.
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 afterEach(async () => {
@@ -19,7 +19,7 @@ afterEach(async () => {
 });
 
 async function connect(userId: string) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: { tokenId: `token-${userId}`, userId, scopes: ['programs:write'] },
     baseUrl: 'https://gymcoach.example',
   });

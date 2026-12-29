@@ -1,6 +1,6 @@
-# CLAUDE.md — working agreement for agents on GymCoach
+# CLAUDE.md — working agreement for agents on Load
 
-GymCoach is an open source, self-hosted training tracker with a
+Load is an open source, self-hosted training tracker with a
 built-in AI coach. This file tells any Claude Code agent (interactive or inside
 a loop) how to work in this repo so it does not have to re-derive conventions.
 
@@ -36,10 +36,10 @@ can catch its own regressions locally.
 **`--full` bootstraps the test database itself.** Inside its lock, `verify.sh`
 runs `scripts/test-db.sh`: it starts the test Postgres on :5434 with
 `docker compose -f docker-compose.test.yml up -d` when Docker is available (a
-fixed compose project, `gymcoach-test`, so every checkout and worktree shares the
+fixed compose project, `load-test`, so every checkout and worktree shares the
 same container), waits until it accepts TCP connections, and applies
 `prisma migrate deploy` to it. The migration URL is a hard-coded test URL,
-validated by a guard (`localhost:5434/gymcoach_test`, no query override) and set
+validated by a guard (`localhost:5434/load_test`, no query override) and set
 inline only for that command, so the step never migrates a dev or production
 database (guard self-tested by `scripts/test-db.test.sh` in the default gate). If Docker is unavailable and
 nothing listens on :5434, the gate stops with instructions (on this WSL box,
@@ -60,7 +60,7 @@ resolved by #294.
 
 **Concurrent `--full` runs serialize themselves.** Since #298 the integration
 and E2E tiers run under a machine-wide `flock` on
-`${TMPDIR:-/tmp}/gymcoach-test-infra.lock`, so a second run prints a wait notice
+`${TMPDIR:-/tmp}/load-test-infra.lock`, so a second run prints a wait notice
 and blocks instead of truncating the first run's tables on the shared test
 Postgres (:5434) / dev server (:3031). If a run waits unexpectedly long, an
 interrupted run's leftover process may hold the lock: `fuser -v` the lock file.

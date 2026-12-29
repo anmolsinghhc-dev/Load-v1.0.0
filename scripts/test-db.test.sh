@@ -17,21 +17,21 @@ expect() {
   fi
 }
 
-expect accept 'postgresql://gymcoach_test:gymcoach_test@localhost:5434/gymcoach_test'
-expect accept 'postgres://gymcoach_test:gymcoach_test@127.0.0.1:5434/gymcoach_test'
-expect accept 'postgresql://gymcoach_test:gymcoach_test@localhost:5434/gymcoach_test?schema=public'
+expect accept 'postgresql://load_test:load_test@localhost:5434/load_test'
+expect accept 'postgres://load_test:load_test@127.0.0.1:5434/load_test'
+expect accept 'postgresql://load_test:load_test@localhost:5434/load_test?schema=public'
 expect refuse 'postgresql://gymcoach:gymcoach@localhost:5433/gymcoach'
-expect refuse 'postgresql://gymcoach_test:gymcoach_test@localhost:5432/gymcoach_test'
-expect refuse 'postgresql://gymcoach_test:gymcoach_test@db.example.com:5434/gymcoach_test'
-expect refuse 'postgresql://gymcoach_test:gymcoach_test@localhost:5434/gymcoach'
-expect refuse 'postgresql://gymcoach_test:gymcoach_test@localhost:5434/gymcoach_test_other'
-expect refuse 'postgresql://u:p@localhost:5434/gymcoach_test@evil.example.com:5432/prod'
+expect refuse 'postgresql://load_test:load_test@localhost:5432/load_test'
+expect refuse 'postgresql://load_test:load_test@db.example.com:5434/load_test'
+expect refuse 'postgresql://load_test:load_test@localhost:5434/gymcoach'
+expect refuse 'postgresql://load_test:load_test@localhost:5434/load_test_other'
+expect refuse 'postgresql://u:p@localhost:5434/load_test@evil.example.com:5432/prod'
 expect refuse ''
-expect refuse 'postgresql://gymcoach_test:gymcoach_test@localhost:5434/gymcoach_test?host=/tmp/evil'
-expect refuse 'postgresql://gymcoach_test:gymcoach_test@localhost:5434/gymcoach_test?schema=public&host=db.example.com'
-expect refuse $'postgresql://gymcoach_test:gymcoach_test@localhost:5434/gymcoach_test\npostgresql://x:y@prod:5432/prod'
-expect refuse 'postgresql://gymcoach_test:gymcoach_test@LOCALHOST:5434/gymcoach_test'
-expect refuse 'postgresql://gymcoach_test:gymcoach_test@[::1]:5434/gymcoach_test'
+expect refuse 'postgresql://load_test:load_test@localhost:5434/load_test?host=/tmp/evil'
+expect refuse 'postgresql://load_test:load_test@localhost:5434/load_test?schema=public&host=db.example.com'
+expect refuse $'postgresql://load_test:load_test@localhost:5434/load_test\npostgresql://x:y@prod:5432/prod'
+expect refuse 'postgresql://load_test:load_test@LOCALHOST:5434/load_test'
+expect refuse 'postgresql://load_test:load_test@[::1]:5434/load_test'
 
 if [ "$failures" -gt 0 ]; then
   echo "test-db guard self-test: $failures failure(s)"

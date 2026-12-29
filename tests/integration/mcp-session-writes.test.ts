@@ -8,7 +8,7 @@ import {
   MCP_LOG_SESSION_MAX_SETS,
   MCP_LOG_SESSION_MAX_SETS_PER_EXERCISE,
 } from '@/lib/mcp/limits';
-import { createGymCoachMcpServer, GYMCOACH_MCP_SCOPE_TOOLS } from '@/lib/mcp/server';
+import { createLoadMcpServer, GYMCOACH_MCP_SCOPE_TOOLS } from '@/lib/mcp/server';
 import { MCP_SCOPES, type McpScope } from '@/lib/mcp/scopes';
 import { logOwnedSession, type LogSessionInput } from '@/lib/mcp/session-writes';
 import type { Prisma } from '@/lib/prisma-client';
@@ -21,7 +21,7 @@ import { resetRateLimits } from '@/lib/rate-limit';
 // append-only, idempotent on its importKey, previewable with dryRun, audited,
 // size-capped, and every id it takes must be the caller's.
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 beforeEach(() => {
@@ -39,7 +39,7 @@ async function connect(
   scopes: readonly McpScope[] = ['sessions:write'],
   tokenId = `token-${userId}-${scopes.join('+') || 'none'}`,
 ) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: { tokenId, userId, scopes },
     baseUrl: 'https://gymcoach.example',
   });

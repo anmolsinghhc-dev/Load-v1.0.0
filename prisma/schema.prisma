@@ -1,4 +1,4 @@
-// GymCoach - Database schema
+// Load - Database schema
 // Single-user, weightlifting tracking and Claude AI coach.
 
 generator client {

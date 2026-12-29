@@ -8,10 +8,10 @@ import {
   previewHistoricalEquipmentBackfill,
   undoHistoricalEquipmentBackfill,
 } from '@/lib/mcp/historical-equipment-backfill';
-import { createGymCoachMcpServer } from '@/lib/mcp/server';
+import { createLoadMcpServer } from '@/lib/mcp/server';
 import { MCP_LEGACY_WRITE_SCOPES } from '@/lib/mcp/scopes';
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 afterEach(async () => {
@@ -20,7 +20,7 @@ afterEach(async () => {
 });
 
 async function connect(userId: string, canWrite = true) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: {
       tokenId: `token-${userId}`,
       userId,

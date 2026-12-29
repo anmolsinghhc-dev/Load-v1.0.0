@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  createGymCoachMcpServer,
+  createLoadMcpServer,
   GYMCOACH_MCP_INSTRUCTIONS,
   GYMCOACH_MCP_PREVIEW_TOOLS,
   GYMCOACH_MCP_TOOL_NAMES,
@@ -28,7 +28,7 @@ interface CapabilityIndexResult {
   capabilities: { allTools: string[] } & Record<string, CapabilityGroup>;
 }
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 afterEach(async () => {
@@ -38,7 +38,7 @@ afterEach(async () => {
 
 describe('GymCoach MCP server', () => {
   it('advertises agent instructions, resources, prompts and safe tool annotations', async () => {
-    const server = createGymCoachMcpServer({
+    const server = createLoadMcpServer({
       principal: { tokenId: 'token-1', userId: 'user-1', scopes: MCP_LEGACY_WRITE_SCOPES },
       baseUrl: 'https://gymcoach.example',
     });
@@ -320,12 +320,12 @@ describe('GymCoach MCP server', () => {
 
     const resources = await client.listResources();
     expect(resources.resources.map((resource) => resource.uri)).toContain(
-      'gymcoach://instructions/agent',
+      'load://instructions/agent',
     );
     const prompts = await client.listPrompts();
     expect(prompts.prompts.map((prompt) => prompt.name)).toContain('build-training-program');
 
-    const instructions = await client.readResource({ uri: 'gymcoach://instructions/agent' });
+    const instructions = await client.readResource({ uri: 'load://instructions/agent' });
     expect(instructions.contents[0]).toMatchObject({ text: GYMCOACH_MCP_INSTRUCTIONS });
     // Write tools are no longer program-only: the rule must name every domain.
     expect(GYMCOACH_MCP_INSTRUCTIONS).toMatch(
@@ -343,7 +343,7 @@ describe('GymCoach MCP server', () => {
   });
 
   it('tells a read-only connection that the write tools in the index are refused', async () => {
-    const server = createGymCoachMcpServer({
+    const server = createLoadMcpServer({
       principal: { tokenId: 'token-2', userId: 'user-1', scopes: [] },
       baseUrl: 'https://gymcoach.example',
     });
@@ -367,7 +367,7 @@ describe('GymCoach MCP server', () => {
   });
 
   it('refuses tool arguments with more elements than the input cap before validating them', async () => {
-    const server = createGymCoachMcpServer({
+    const server = createLoadMcpServer({
       principal: { tokenId: 'token-3', userId: 'user-1', scopes: [] },
       baseUrl: 'https://gymcoach.example',
     });

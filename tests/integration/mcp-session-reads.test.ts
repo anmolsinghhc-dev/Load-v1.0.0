@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db';
-import { createGymCoachMcpServer } from '@/lib/mcp/server';
+import { createLoadMcpServer } from '@/lib/mcp/server';
 import {
   MCP_NAME_MAX_CHARS,
   MCP_SESSION_LIST_MAX_LIMIT,
@@ -16,7 +16,7 @@ import { MCP_SCOPES, type McpScope } from '@/lib/mcp/scopes';
 // external agent the workout history. Both are read-only, work on a read-only
 // token, and never return a session of another user.
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 afterEach(async () => {
@@ -26,7 +26,7 @@ afterEach(async () => {
 
 // Read-only by default: the session tools must not need write access.
 async function connect(userId: string, scopes: readonly McpScope[] = []) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: { tokenId: `token-${userId}`, userId, scopes },
     baseUrl: 'https://gymcoach.example',
   });

@@ -105,7 +105,7 @@ export const settings = {
   },
   wearables: {
     title: 'Giyilebilir entegrasyon modu',
-    description: 'Uyku, HRV, dinlenik nabiz ve aktivite verilerinin GymCoach a aktarim sekli.',
+    description: 'Uyku, HRV, dinlenik nabiz ve aktivite verilerinin Load a aktarim sekli.',
     museTitle: 'Muse Orkestrasyonlu (MCP)',
     museDescription:
       'Aktif mod. Harici AI orkestrasyonu verileri kimlik dogrulamali MCP araclariyla esitler.',
@@ -198,7 +198,7 @@ export const settings = {
         'Kardiyo antrenmanlarınızı Apple Sağlık’tan getirin: {hint}. Önizlemeyi burada kontrol edin, sonra onaylayın.',
       chooseFile: 'export.zip seç',
       privacy:
-        'Dışa aktarım, boyutu ne olursa olsun bu cihazda okunur: GymCoach sunucunuza yalnızca antrenman özetleri (tür, tarih, süre, mesafe, nabız) gönderilir. Kuvvet antrenmanları atlanır ve geçmişinizde zaten bulunan antrenmanlar ikinci kez içe aktarılmaz.',
+        'Dışa aktarım, boyutu ne olursa olsun bu cihazda okunur: Load sunucunuza yalnızca antrenman özetleri (tür, tarih, süre, mesafe, nabız) gönderilir. Kuvvet antrenmanları atlanır ve geçmişinizde zaten bulunan antrenmanlar ikinci kez içe aktarılmaz.',
       reading: 'Dışa aktarım okunuyor: {read} / {total} MB',
       sending: 'Paket gönderiliyor: {done} / {total}',
       waiting: 'İçe aktarma sınırına ulaşıldı, {seconds} sn sonra devam edilecek',
@@ -232,7 +232,7 @@ export const settings = {
         'Etkinliklerinizi Strava’dan getirin: {hint}. Önizlemeyi burada kontrol edin, sonra onaylayın.',
       chooseFile: 'Strava arşivini seç',
       privacy:
-        'Arşiv bu cihazda açılır: GymCoach sunucunuza yalnızca etkinlik dosyaları (FIT, GPX, TCX) gönderilir; fotoğraflar ve geri kalan her şey asla okunmaz. İçe aktarma dakikada 10 istekle sınırlıdır, bu yüzden uzun bir geçmiş biraz zaman alır: bu sekmeyi açık tutun. Geçmişinizde zaten bulunan etkinlikler ikinci kez içe aktarılmaz.',
+        'Arşiv bu cihazda açılır: Load sunucunuza yalnızca etkinlik dosyaları (FIT, GPX, TCX) gönderilir; fotoğraflar ve geri kalan her şey asla okunmaz. İçe aktarma dakikada 10 istekle sınırlıdır, bu yüzden uzun bir geçmiş biraz zaman alır: bu sekmeyi açık tutun. Geçmişinizde zaten bulunan etkinlikler ikinci kez içe aktarılmaz.',
       checking:
         'Arşiv kontrol ediliyor: {read} / {total} MB, {count, plural, one {# etkinlik kontrol edildi} other {# etkinlik kontrol edildi}}',
       importing:
@@ -255,7 +255,7 @@ export const settings = {
       withoutFile:
         '{count, plural, one {Dosyası olmayan (Strava’ya elle girilmiş) # etkinlik atlanacak} other {Dosyası olmayan (Strava’ya elle girilmiş) # etkinlik atlanacak}}',
       unsupported:
-        '{count, plural, one {GymCoach’un okumadığı bir biçimdeki # dosya atlanacak} other {GymCoach’un okumadığı bir biçimdeki # dosya atlanacak}}',
+        '{count, plural, one {Load’un okumadığı bir biçimdeki # dosya atlanacak} other {Load’un okumadığı bir biçimdeki # dosya atlanacak}}',
       tooLarge:
         '{count, plural, one {5 MB’tan büyük # dosya atlanacak} other {5 MB’tan büyük # dosya atlanacak}}',
       unreadableFiles:
@@ -268,7 +268,7 @@ export const settings = {
   mcp: {
     title: 'ChatGPT ve MCP',
     description:
-      "Harici bir yapay zekâ ajanını GymCoach verilerine bağla. Token'ları istediğin zaman iptal edebilirsin.",
+      "Harici bir yapay zekâ ajanını Load verilerine bağla. Token'ları istediğin zaman iptal edebilirsin.",
     keyName: 'Bağlantı adı',
     create: 'Bağlantı oluştur',
     created: 'MCP bağlantısı oluşturuldu.',

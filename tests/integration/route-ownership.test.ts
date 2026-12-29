@@ -104,7 +104,7 @@ async function seed() {
       userId: a.id,
       name: 'cli',
       tokenHash: 'ownership-test-hash',
-      tokenPrefix: 'gmc_test.....',
+      tokenPrefix: 'ld_test.....',
     },
   });
   const gym = await db.gym.create({ data: { userId: a.id, name: 'Home gym' } });

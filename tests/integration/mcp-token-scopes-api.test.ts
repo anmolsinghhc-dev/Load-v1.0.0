@@ -41,7 +41,7 @@ async function storeToken(
       userId,
       name: 'stored',
       tokenHash: hashMcpToken(token),
-      tokenPrefix: 'gmc_test...',
+      tokenPrefix: 'ld_test...',
       ...data,
     },
   });

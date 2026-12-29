@@ -4,15 +4,15 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db';
 import { setOwnedGymEquipmentImage } from '@/lib/gym-equipment';
-import { createGymCoachMcpServer } from '@/lib/mcp/server';
+import { createLoadMcpServer } from '@/lib/mcp/server';
 import { MCP_LEGACY_WRITE_SCOPES } from '@/lib/mcp/scopes';
 
-const servers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const servers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const clients: Client[] = [];
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 async function connect(userId: string, canWrite: boolean) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: {
       tokenId: `token-${userId}`,
       userId,

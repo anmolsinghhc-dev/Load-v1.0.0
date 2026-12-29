@@ -22,7 +22,7 @@ function token(overrides: Partial<McpTokenSummary>): McpTokenSummary {
   return {
     id: 'token-1',
     name: 'ChatGPT',
-    tokenPrefix: 'gmc_test',
+    tokenPrefix: 'ld_test',
     scopes: [],
     createdAt: '2026-01-01T00:00:00.000Z',
     lastUsedAt: null,

@@ -106,7 +106,7 @@ export const settings = {
   },
   wearables: {
     title: 'Modo de integracion wearable',
-    description: 'Configura como llegan sueno, HRV, FC reposo y actividad a GymCoach.',
+    description: 'Configura como llegan sueno, HRV, FC reposo y actividad a Load.',
     museTitle: 'Orquestado por Muse (MCP)',
     museDescription:
       'Modo activo. La orquestacion externa sincroniza metricas mediante herramientas MCP autenticadas.',
@@ -199,7 +199,7 @@ export const settings = {
         'Trae tus entrenamientos de cardio desde Apple Salud: {hint}. Revisa la vista previa aquí y confirma.',
       chooseFile: 'Elegir export.zip',
       privacy:
-        'La exportación se lee en este dispositivo, sea cual sea su tamaño: solo se envían a tu servidor GymCoach los resúmenes de los entrenamientos (tipo, fecha, duración, distancia, frecuencia cardíaca). Los entrenamientos de fuerza se omiten, y los que ya están en tu historial no se importan dos veces.',
+        'La exportación se lee en este dispositivo, sea cual sea su tamaño: solo se envían a tu servidor Load los resúmenes de los entrenamientos (tipo, fecha, duración, distancia, frecuencia cardíaca). Los entrenamientos de fuerza se omiten, y los que ya están en tu historial no se importan dos veces.',
       reading: 'Leyendo la exportación: {read} de {total} MB',
       sending: 'Enviando el lote {done} de {total}',
       waiting: 'Límite de importación alcanzado, se continúa en {seconds} s',
@@ -234,7 +234,7 @@ export const settings = {
         'Trae tus actividades de Strava: {hint}. Revisa aquí la vista previa y confirma.',
       chooseFile: 'Elegir el archivo de Strava',
       privacy:
-        'El archivo se descomprime en este dispositivo: solo se envían a tu servidor GymCoach los archivos de actividad (FIT, GPX, TCX); las fotos y todo lo demás nunca se leen. Las importaciones están limitadas a 10 solicitudes por minuto, así que un historial largo tarda un rato: deja esta pestaña abierta. Las actividades que ya están en tu historial no se importan dos veces.',
+        'El archivo se descomprime en este dispositivo: solo se envían a tu servidor Load los archivos de actividad (FIT, GPX, TCX); las fotos y todo lo demás nunca se leen. Las importaciones están limitadas a 10 solicitudes por minuto, así que un historial largo tarda un rato: deja esta pestaña abierta. Las actividades que ya están en tu historial no se importan dos veces.',
       checking:
         'Comprobando el archivo: {read} de {total} MB, {count, plural, one {# actividad comprobada} other {# actividades comprobadas}}',
       importing:
@@ -257,7 +257,7 @@ export const settings = {
       withoutFile:
         '{count, plural, one {# actividad sin archivo (introducida a mano en Strava) se omitirá} other {# actividades sin archivo (introducidas a mano en Strava) se omitirán}}',
       unsupported:
-        '{count, plural, one {# archivo en un formato que GymCoach no lee se omitirá} other {# archivos en un formato que GymCoach no lee se omitirán}}',
+        '{count, plural, one {# archivo en un formato que Load no lee se omitirá} other {# archivos en un formato que Load no lee se omitirán}}',
       tooLarge:
         '{count, plural, one {# archivo de más de 5 MB se omitirá} other {# archivos de más de 5 MB se omitirán}}',
       unreadableFiles:
@@ -270,7 +270,7 @@ export const settings = {
   mcp: {
     title: 'ChatGPT y MCP',
     description:
-      'Conecta un agente de IA externo a tus datos de GymCoach. Los tokens se pueden revocar en cualquier momento.',
+      'Conecta un agente de IA externo a tus datos de Load. Los tokens se pueden revocar en cualquier momento.',
     keyName: 'Nombre de la conexión',
     create: 'Crear conexión',
     created: 'Conexión MCP creada.',

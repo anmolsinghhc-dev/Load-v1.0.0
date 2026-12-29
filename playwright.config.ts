@@ -8,7 +8,7 @@ const PORT = 3031;
 const KEEP_ALIVE_MS = 60 * 60 * 1000;
 const TEST_DB =
   process.env.E2E_DATABASE_URL ??
-  'postgresql://gymcoach_test:gymcoach_test@localhost:5434/gymcoach_test';
+  'postgresql://load_test:load_test@localhost:5434/load_test';
 
 // At most three spec files at a time, instead of Playwright's default of half
 // the cores (six on a 12-core machine). Every worker drives its own browser,

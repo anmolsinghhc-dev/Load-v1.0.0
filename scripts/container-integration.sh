@@ -22,8 +22,8 @@
 # REPO=<dir> overrides where node_modules is taken from (default: this script's repo).
 set -euo pipefail
 
-NET=gymcoach-integration-net
-DB=gymcoach-integration-db
+NET=load-integration-net
+DB=load-integration-db
 
 if [ "${1:-}" = "down" ]; then
   docker rm -f "$DB" >/dev/null 2>&1 || true
@@ -53,15 +53,15 @@ docker network inspect "$NET" >/dev/null 2>&1 || docker network create --interna
 # reused across runs (one database per suffix inside it) until `down`.
 if ! docker ps --format '{{.Names}}' | grep -qx "$DB"; then
   docker run -d --rm --name "$DB" --network "$NET" --tmpfs /var/lib/postgresql/data \
-    -e POSTGRES_USER=gymcoach_test -e POSTGRES_PASSWORD=gymcoach_test -e POSTGRES_DB=gymcoach_test \
+    -e POSTGRES_USER=load_test -e POSTGRES_PASSWORD=load_test -e POSTGRES_DB=load_test \
     postgres:16-alpine >/dev/null
 fi
 for _ in $(seq 1 30); do
-  docker exec "$DB" pg_isready -U gymcoach_test -d gymcoach_test >/dev/null 2>&1 && break
+  docker exec "$DB" pg_isready -U load_test -d load_test >/dev/null 2>&1 && break
   sleep 1
 done
 # Fresh database per run, so an edited migration never meets a stale schema.
-docker exec "$DB" psql -U gymcoach_test -d gymcoach_test -q \
+docker exec "$DB" psql -U load_test -d load_test -q \
   -c "DROP DATABASE IF EXISTS $DBNAME WITH (FORCE);" -c "CREATE DATABASE $DBNAME;" >/dev/null
 
 # npm_config_offline: the test container has no internet, and `npx prisma generate`
@@ -76,7 +76,7 @@ docker run --rm --network "$NET" \
   --user "$(id -u):$(id -g)" \
   -e HOME=/tmp/home -e CI=1 -e NEXT_TELEMETRY_DISABLED=1 \
   -e npm_config_offline=true -e VITEST_MAX_THREADS=1 -e VITEST_MAX_WORKERS=1 \
-  -e DATABASE_URL="postgresql://gymcoach_test:gymcoach_test@$DB:5432/$DBNAME" \
+  -e DATABASE_URL="postgresql://load_test:load_test@$DB:5432/$DBNAME" \
   -v "$WT:/w" -v "$MAIN_REPO/node_modules:/w/node_modules:ro" \
   --workdir /w node:22-bookworm \
   bash -lc "mkdir -p /tmp/home && npx prisma generate >/dev/null && npx prisma migrate deploy && npx vitest run --config vitest.integration.config.ts $*"

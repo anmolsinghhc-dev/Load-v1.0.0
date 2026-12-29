@@ -9,7 +9,7 @@ import {
   MCP_WRITE_RATE_LIMIT,
 } from '@/lib/mcp/limits';
 import {
-  createGymCoachMcpServer,
+  createLoadMcpServer,
   GYMCOACH_MCP_PREVIEW_TOOLS,
   GYMCOACH_MCP_SCOPE_TOOLS,
 } from '@/lib/mcp/server';
@@ -26,7 +26,7 @@ import { resetRateLimits } from '@/lib/rate-limit';
 
 const GRANTABLE: McpScope[] = [...MCP_SCOPES];
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 beforeEach(() => {
@@ -40,7 +40,7 @@ afterEach(async () => {
 });
 
 async function connect(userId: string, tokenId: string, scopes: readonly McpScope[]) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: { tokenId, userId, scopes },
     baseUrl: 'https://gymcoach.example',
   });
