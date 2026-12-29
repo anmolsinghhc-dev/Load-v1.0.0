@@ -99,6 +99,22 @@ export const settings = {
     distanceAuto: 'Automatisch (volgt de gewichtseenheid)',
     kilometers: 'Kilometers (km)',
     miles: 'Mijlen (mi)',
+    timezone: 'IANA-tijdzone',
+    timezoneDescription:
+      'Groepeert check-ins, voeding en wearable-gegevens per lokale kalenderdag.',
+    timezoneInvalid: 'Voer een geldige IANA-tijdzone in (bijv. UTC, Europe/Amsterdam, Asia/Kolkata).',
+  },
+  wearables: {
+    title: 'Wearable-integratiemodus',
+    description: 'Stelt in hoe slaap, HRV, rusthartslag en activiteit Load binnenkomen.',
+    museTitle: 'Muse-georkestreerd (MCP)',
+    museDescription:
+      'Actieve modus. Externe AI synchroniseert statistieken via geauthenticeerde MCP-tools.',
+    activeBadge: 'Actief',
+    directTitle: 'Directe providersync (Google Health v4)',
+    directDescription:
+      'Alleen voorbereide interface. OAuth en directe HTTP-sync zijn inactief in deze build.',
+    provisionedBadge: 'Voorbereid (inactief)',
   },
   backup: {
     title: 'Gegevens',
@@ -184,7 +200,7 @@ export const settings = {
         'Haal je cardiotrainingen uit Apple Gezondheid: {hint}. Bekijk hier het voorbeeld en bevestig daarna.',
       chooseFile: 'Kies export.zip',
       privacy:
-        'De export wordt op dit apparaat gelezen, hoe groot hij ook is: alleen samenvattingen van trainingen (soort, datum, duur, afstand, hartslag) gaan naar je GymCoach-server. Krachttrainingen worden overgeslagen en trainingen die al in je geschiedenis staan, worden niet dubbel geïmporteerd.',
+        'De export wordt op dit apparaat gelezen, hoe groot hij ook is: alleen samenvattingen van trainingen (soort, datum, duur, afstand, hartslag) gaan naar je Load-server. Krachttrainingen worden overgeslagen en trainingen die al in je geschiedenis staan, worden niet dubbel geïmporteerd.',
       reading: 'Export lezen: {read} van {total} MB',
       sending: 'Deel {done} van {total} verzenden',
       waiting: 'Importlimiet bereikt, verder over {seconds} s',
@@ -219,7 +235,7 @@ export const settings = {
         'Haal je activiteiten uit Strava: {hint}. Bekijk hier het voorbeeld en bevestig daarna.',
       chooseFile: 'Strava-archief kiezen',
       privacy:
-        'Het archief wordt op dit apparaat uitgepakt: alleen de activiteitsbestanden (FIT, GPX, TCX) gaan naar je GymCoach-server; foto’s en al het andere worden nooit gelezen. Imports zijn beperkt tot 10 verzoeken per minuut, dus een lange geschiedenis duurt even: houd dit tabblad open. Activiteiten die al in je geschiedenis staan, worden niet dubbel geïmporteerd.',
+        'Het archief wordt op dit apparaat uitgepakt: alleen de activiteitsbestanden (FIT, GPX, TCX) gaan naar je Load-server; foto’s en al het andere worden nooit gelezen. Imports zijn beperkt tot 10 verzoeken per minuut, dus een lange geschiedenis duurt even: houd dit tabblad open. Activiteiten die al in je geschiedenis staan, worden niet dubbel geïmporteerd.',
       checking:
         'Archief controleren: {read} van {total} MB, {count, plural, one {# activiteit gecontroleerd} other {# activiteiten gecontroleerd}}',
       importing:
@@ -242,7 +258,7 @@ export const settings = {
       withoutFile:
         '{count, plural, one {# activiteit zonder bestand (met de hand ingevoerd op Strava) wordt overgeslagen} other {# activiteiten zonder bestand (met de hand ingevoerd op Strava) worden overgeslagen}}',
       unsupported:
-        '{count, plural, one {# bestand in een indeling die GymCoach niet leest, wordt overgeslagen} other {# bestanden in een indeling die GymCoach niet leest, worden overgeslagen}}',
+        '{count, plural, one {# bestand in een indeling die Load niet leest, wordt overgeslagen} other {# bestanden in een indeling die Load niet leest, worden overgeslagen}}',
       tooLarge:
         '{count, plural, one {# bestand groter dan 5 MB wordt overgeslagen} other {# bestanden groter dan 5 MB worden overgeslagen}}',
       unreadableFiles:
@@ -255,7 +271,7 @@ export const settings = {
   mcp: {
     title: 'ChatGPT en MCP',
     description:
-      'Koppel een externe AI-agent aan je GymCoach-gegevens. Tokens kun je altijd intrekken.',
+      'Koppel een externe AI-agent aan je Load-gegevens. Tokens kun je altijd intrekken.',
     keyName: 'Naam van de koppeling',
     create: 'Koppeling aanmaken',
     created: 'MCP-koppeling aangemaakt.',
@@ -283,6 +299,31 @@ export const settings = {
         name: 'Trainingsgeschiedenis',
         description:
           'Eerdere trainingen vastleggen met hun oefeningen en sets. Opgeslagen sessies worden nooit gewijzigd of verwijderd. Vastgelegde sets tellen mee voor je records, doelen en het advies van de coach.',
+      },
+      blueprintWrite: {
+        name: 'Doelen en faseplan',
+        description:
+          'Doelen en fases aanmaken, fasedoelen aanpassen en overgangen tussen fases uitvoeren.',
+      },
+      nutritionWrite: {
+        name: 'Voedingslogboeken',
+        description:
+          'Dagelijkse calorieën, macro’s, vezels, water en volledigheidsmarkeringen bijwerken.',
+      },
+      recoveryWrite: {
+        name: 'Herstel en activiteit',
+        description:
+          'Wearable-biometrie, subjectieve check-ins, dagelijkse stappen, cardio en contexttags synchroniseren.',
+      },
+      measurementsWrite: {
+        name: 'Lichaamsmetingen',
+        description:
+          'Dagelijkse wegingen, U.S. Navy-metingen en spieromtrekken vastleggen.',
+      },
+      metaWrite: {
+        name: 'Regelwerkbeheer',
+        description:
+          'Meta-regeldrempels bijwerken en de laatste aanpassing in een categorie compenserend terugdraaien.',
       },
     },
     readyTitle: 'De connector-URL voor ChatGPT is klaar',

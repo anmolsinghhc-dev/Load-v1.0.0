@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/lib/db';
 import { getCurrentUserId } from '@/lib/auth';
 import { consumeMcpWriteQuota, MCP_WRITE_RATE_LIMIT } from '@/lib/mcp/limits';
-import { createGymCoachMcpServer, GYMCOACH_MCP_SCOPE_TOOLS } from '@/lib/mcp/server';
+import { createLoadMcpServer, GYMCOACH_MCP_SCOPE_TOOLS } from '@/lib/mcp/server';
 import { MCP_SCOPES, type McpScope } from '@/lib/mcp/scopes';
 import {
   MCP_WRITE_AUDIT_MAX_FAILURE_ROWS,
@@ -29,14 +29,9 @@ import { GET as getTokenAudit } from '@/app/api/mcp-tokens/[id]/audit/route';
 // success (same transaction as the write), refusal and failure.
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const GRANTABLE: McpScope[] = [
-  'programs:write',
-  'equipment:write',
-  'profile:write',
-  'sessions:write',
-];
+const GRANTABLE: McpScope[] = [...MCP_SCOPES];
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 beforeEach(() => {
@@ -51,7 +46,7 @@ afterEach(async () => {
 });
 
 async function connect(userId: string, tokenId: string, scopes: readonly McpScope[]) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: { tokenId, userId, scopes },
     baseUrl: 'https://gymcoach.example',
   });
@@ -159,6 +154,91 @@ async function seed(email: string) {
       durationMin: 60,
       exercises: [{ exerciseId: cableRow.id, sets: [{ weight: 30, reps: 8 }] }],
     },
+    create_goal_with_phases: {
+      goal: { name: 'Audit Cut', goalType: 'CUT', startDate: '2026-11-01' },
+      phases: [
+        {
+          name: 'Cut 1',
+          phaseType: 'CUT',
+          sequenceOrder: 1,
+          startDate: '2026-11-01',
+          plannedEndDate: '2026-11-30',
+          exitCriteria: [],
+          initialTarget: {
+            dailyKcalTarget: 2200,
+            proteinTargetG: 160,
+            carbsTargetG: 220,
+            fatTargetG: 70,
+            weeklySessionsTarget: 4,
+            muscleVolumeTargets: {},
+            dailyStepsTarget: 10000,
+            targetWeeklyWeightDeltaKg: -0.5,
+          },
+        },
+      ],
+    },
+    propose_or_commit_target_adjustment: {
+      phaseId: cableRow.id,
+      effectiveFrom: '2026-11-05',
+      patch: { dailyKcalTarget: 2100 },
+      rationale: 'Audit adjustment',
+    },
+    transition_phase: {
+      currentPhaseId: cableRow.id,
+      actualEndDate: '2026-11-30',
+      rationale: 'Audit transition',
+    },
+    sync_nutrition_logs: {
+      entries: [
+        { date: '2026-11-05', calories: 2200, proteinG: 160, carbsG: 220, fatG: 70 },
+      ],
+    },
+    sync_recovery_and_activity: {
+      entries: [{ date: '2026-11-05', biometrics: { hrvRmssdMs: 65 } }],
+    },
+    tag_day_context: {
+      action: 'upsert',
+      date: '2026-11-05',
+      tag: 'TRAVEL',
+    },
+    log_measurements: {
+      weighIns: [{ date: '2026-11-05', weightKg: 76 }],
+    },
+    mutate_meta_governance: {
+      mutation: {
+        action: 'upsert_policy',
+        name: 'Audit policy',
+        rules: {
+          schemaVersion: 1,
+          minEvaluationWindowDays: 10,
+          minAdherenceForRecalibrationPct: 80,
+          minTrainingAdherencePct: 75,
+          minWeighInCompletenessPct: 50,
+          minNutritionCompletenessPct: 70,
+          phaseTransitionWashoutDays: 10,
+          washoutKcalThreshold: 300,
+          mnarIncompleteDayWarnPct: 20,
+          minDaysBetweenKcalAdjustments: 14,
+          maxSingleKcalStep: 250,
+          minProteinGPerKg: 1.6,
+          minSleepHours: 7.0,
+          hrvFloorPctOfBaseline: 85.0,
+          rhrMaxDeltaAboveBaseline: 4.0,
+          maxAvgDailySleepDebtHours: 1.0,
+          maxEffectiveRir: 4,
+          phaseStallMaxDeltaKgPerWeek: 0.05,
+          offTrackToleranceMultiplier: 2.0,
+          complianceWeights: {
+            nutritionKcal: 0.35,
+            nutritionProtein: 0.25,
+            trainingSessions: 0.25,
+            dailySteps: 0.15,
+          },
+          requireDryRunBeforeCommit: false,
+        },
+        rationale: 'Audit policy update',
+      },
+    },
   };
   return { user, gym, equipment, programId, calls };
 }
@@ -190,6 +270,14 @@ const SUCCESS_ORDER = [
   'activate_program',
   'remove_program_exercise',
   'log_session',
+  'create_goal_with_phases',
+  'propose_or_commit_target_adjustment',
+  'transition_phase',
+  'sync_nutrition_logs',
+  'sync_recovery_and_activity',
+  'tag_day_context',
+  'log_measurements',
+  'mutate_meta_governance',
 ];
 
 async function auditRows(userId: string) {
@@ -205,6 +293,7 @@ describe('MCP write audit log', () => {
     const { user, calls } = await seed('mcp-audit-ok@test.dev');
     const client = await connect(user.id, 'token-audit-ok', GRANTABLE);
 
+    let createdPhaseId: string | null = null;
     for (const tool of SUCCESS_ORDER) {
       if (tool === 'undo_historical_equipment_backfill') {
         const backfill = await db.mcpHistoricalEquipmentBackfillAudit.findFirstOrThrow({
@@ -212,8 +301,39 @@ describe('MCP write audit log', () => {
         });
         calls[tool] = { auditId: backfill.id };
       }
+      if (tool === 'propose_or_commit_target_adjustment' && createdPhaseId) {
+        calls[tool] = { ...calls[tool], phaseId: createdPhaseId };
+      }
+      if (tool === 'transition_phase' && createdPhaseId) {
+        calls[tool] = { ...calls[tool], currentPhaseId: createdPhaseId };
+      }
       const before = await db.mcpWriteAudit.count({ where: { userId: user.id } });
-      const response = await call(client, calls, tool);
+      let response: Awaited<ReturnType<Client['callTool']>>;
+      if (
+        tool === 'create_goal_with_phases' ||
+        tool === 'propose_or_commit_target_adjustment' ||
+        tool === 'transition_phase' ||
+        tool === 'mutate_meta_governance'
+      ) {
+        const preview = await client.callTool({
+          name: tool,
+          arguments: { dryRun: true, ...calls[tool] },
+        });
+        expect(preview.isError, `${tool} preview: ${textOf(preview)}`).toBeFalsy();
+        const previewToken = (preview.structuredContent as { previewToken: string }).previewToken;
+        response = await client.callTool({
+          name: tool,
+          arguments: { confirmed: true, previewToken, ...calls[tool] },
+        });
+        if (tool === 'create_goal_with_phases') {
+          const phases = (
+            response.structuredContent as { phases?: Array<{ id: string }> } | undefined
+          )?.phases;
+          createdPhaseId = phases?.[0]?.id ?? null;
+        }
+      } else {
+        response = await call(client, calls, tool);
+      }
       expect(response.isError, `${tool}: ${textOf(response)}`).toBeFalsy();
 
       const rows = await auditRows(user.id);
@@ -475,7 +595,7 @@ describe('MCP write audit log', () => {
   it('caps the argument summary: long text cut, image bytes left out, tokens redacted', async () => {
     const { user, equipment, programId } = await seed('mcp-audit-caps@test.dev');
     const client = await connect(user.id, 'token-audit-caps', GRANTABLE);
-    const longDescription = `gmc_${'s'.repeat(40)} ${'word '.repeat(300)}`.trim();
+    const longDescription = `ld_${'s'.repeat(40)} ${'word '.repeat(300)}`.trim();
 
     const renamed = await client.callTool({
       name: 'update_program_metadata',
@@ -501,7 +621,7 @@ describe('MCP write audit log', () => {
     expect(values.name).toBe('Capped');
     expect(values.description.length).toBeLessThan(MCP_WRITE_AUDIT_SUMMARY_MAX_STRING + 30);
     expect(values.description).toContain('[redacted]');
-    expect(values.description).not.toContain('gmc_');
+    expect(values.description).not.toContain('ld_');
     expect(JSON.stringify(metadata.argsSummary).length).toBeLessThanOrEqual(
       MCP_WRITE_AUDIT_SUMMARY_MAX_CHARS,
     );
@@ -709,7 +829,7 @@ describe('MCP write audit retention', () => {
         userId,
         name: id,
         tokenHash: `hash-${id}`,
-        tokenPrefix: 'gmc_test...',
+        tokenPrefix: 'ld_test...',
         scopes: ['programs:write'],
         revokedAt: revoked ? new Date('2026-12-01T00:00:00.000Z') : null,
       },
@@ -1004,7 +1124,7 @@ describe('GET /api/mcp-tokens/[id]/audit', () => {
         userId: user.id,
         name: 'ChatGPT',
         tokenHash: 'hash-route-a',
-        tokenPrefix: 'gmc_route...',
+        tokenPrefix: 'ld_route...',
         scopes: ['programs:write'],
       },
     });

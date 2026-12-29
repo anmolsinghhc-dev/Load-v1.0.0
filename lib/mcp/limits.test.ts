@@ -114,7 +114,7 @@ describe('consumeMcpWriteQuota', () => {
       expect(() => consumeMcpWriteQuota('token-a', now)).not.toThrow();
     }
     expect(() => consumeMcpWriteQuota('token-a', now)).toThrow(
-      'Too many write calls for this GymCoach MCP token. Retry in 60s.',
+      'Too many write calls for this Load MCP token. Retry in 60s.',
     );
   });
 
@@ -145,7 +145,7 @@ describe('consumeMcpLogSessionQuota', () => {
       expect(() => consumeMcpLogSessionQuota('token-a', now)).not.toThrow();
     }
     expect(() => consumeMcpLogSessionQuota('token-a', now)).toThrow(
-      `Too many log_session calls for this GymCoach MCP token (at most ${MCP_LOG_SESSION_RATE_LIMIT} per minute). Retry in 60s.`,
+      `Too many log_session calls for this Load MCP token (at most ${MCP_LOG_SESSION_RATE_LIMIT} per minute). Retry in 60s.`,
     );
     expect(() => consumeMcpLogSessionQuota('token-b', now)).not.toThrow();
   });
@@ -200,7 +200,7 @@ describe('consumeMcpLogSessionUserQuota', () => {
     expect(() => consumeMcpLogSessionQuota('token-fresh', now)).not.toThrow();
     expect(() => consumeMcpLogSessionUserQuota('user-a', now)).toThrow(
       new RegExp(
-        `GymCoach account \\(at most ${MCP_LOG_SESSION_USER_DAILY_LIMIT} per day, all MCP connections together\\)`,
+        `Load account \\(at most ${MCP_LOG_SESSION_USER_DAILY_LIMIT} per day, all MCP connections together\\)`,
       ),
     );
     // Another account has its own day; the window renews after a day.

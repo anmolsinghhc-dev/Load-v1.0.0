@@ -1,5 +1,5 @@
 # ============================================================
-# GymCoach - Compose DEV
+# Load - Compose DEV
 # ============================================================
 # Starts ONLY Postgres. Next.js runs locally through `npm run dev` for native
 # hot reload.
@@ -9,12 +9,12 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: gymcoach-db
+    container_name: load-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-gymcoach}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gymcoach_dev_pwd}
-      POSTGRES_DB: ${POSTGRES_DB:-gymcoach}
+      POSTGRES_USER: ${POSTGRES_USER:-load}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-load_dev_pwd}
+      POSTGRES_DB: ${POSTGRES_DB:-load}
     ports:
       # Host port 5433 avoids clashing with a system Postgres or another
       # project already on 5432. Inside the container it stays 5432.
@@ -22,7 +22,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-gymcoach} -d ${POSTGRES_DB:-gymcoach}']
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-load} -d ${POSTGRES_DB:-load}']
       interval: 5s
       timeout: 5s
       retries: 5

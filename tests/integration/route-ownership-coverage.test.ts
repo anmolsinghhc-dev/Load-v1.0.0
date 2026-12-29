@@ -53,6 +53,18 @@ const COVERED_ELSEWHERE: Record<string, string> = {
   'app/api/coach/today/route.ts': 'tests/integration/coach-today-route.test.ts',
   // Start a drafted session (issue #611): a stranger's gymId is 404 there.
   'app/api/coach/today/start/route.ts': 'tests/integration/coach-today-route.test.ts',
+  // Control-loop Release 2 routes: cross-user isolation tests.
+  'app/api/control-loop/goals/[id]/route.ts': 'tests/integration/control-loop-routes.test.ts',
+  'app/api/control-loop/phases/route.ts': 'tests/integration/control-loop-routes.test.ts',
+  'app/api/control-loop/phases/[id]/route.ts': 'tests/integration/control-loop-routes.test.ts',
+  'app/api/control-loop/phases/[id]/targets/route.ts':
+    'tests/integration/control-loop-routes.test.ts',
+  'app/api/control-loop/phases/[id]/transition/route.ts':
+    'tests/integration/control-loop-routes.test.ts',
+  'app/api/control-loop/audit/route.ts': 'tests/integration/control-loop-routes.test.ts',
+  'app/api/control-loop/blueprint/route.ts': 'tests/integration/control-loop-routes.test.ts',
+  'app/api/control-loop/adjustments/[id]/revert/route.ts':
+    'tests/integration/control-loop-routes.test.ts',
 };
 
 // Routes that take a resource id in the request body AND are not already
@@ -70,6 +82,9 @@ const BODY_ADDRESSED_ROUTES: string[] = [
   'app/api/gyms/route.ts', // exerciseConfigs[].exerciseId
   'app/api/coach/today/route.ts', // gymId
   'app/api/coach/today/start/route.ts', // gymId
+  'app/api/control-loop/blueprint/route.ts', // phases[].linkedProgramId
+  'app/api/control-loop/phases/route.ts', // goalId, linkedProgramId
+  'app/api/control-loop/audit/route.ts', // phaseId
 ];
 
 function findParameterizedRoutes(dir: string): string[] {

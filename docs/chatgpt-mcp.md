@@ -1,6 +1,6 @@
-# GymCoach MCP and ChatGPT
+# Load MCP and ChatGPT
 
-GymCoach exposes a Streamable HTTP MCP endpoint at `/mcp`. It lets external AI
+Load exposes a Streamable HTTP MCP endpoint at `/mcp`. It lets external AI
 agents read the trainee context and, with a token that holds the matching
 write scope, change saved data: create or edit training programs, maintain the
 gym inventory (free weights, equipment and its images), backfill the equipment
@@ -9,7 +9,7 @@ workouts with their sets (append-only).
 
 ## Connect ChatGPT
 
-1. Sign in to GymCoach and open **Settings -> ChatGPT and MCP**.
+1. Sign in to Load and open **Settings -> ChatGPT and MCP**.
 2. Create a connection. Under "Permissions to change saved data", turn on
    only what ChatGPT should be allowed to change: programs, gym equipment,
    profile, workout history. With every permission off the connection is read-only. See
@@ -24,7 +24,7 @@ The public URL must use HTTPS. A local or LAN URL is not suitable for ChatGPT.
 ## Security model
 
 - Raw tokens are never stored; PostgreSQL contains only their SHA-256 hashes.
-- Tokens belong to one GymCoach user and can be revoked from Settings.
+- Tokens belong to one Load user and can be revoked from Settings.
 - A token holds a set of write scopes, one per domain, chosen when it is
   created. Each write tool requires the scope of its domain, and a token
   without any scope is read-only. See [Token scopes](#token-scopes).
@@ -63,8 +63,8 @@ The public URL must use HTTPS. A local or LAN URL is not suitable for ChatGPT.
 - The connector URL carries the token as a query string, so treat the URL
   itself as a secret: query strings routinely end up in reverse-proxy and
   access logs and in browser history. Disable or scrub query-string logging
-  on any proxy in front of GymCoach, and prefer the `Authorization: Bearer`
-  or `X-GymCoach-Token` header (both are supported) for MCP clients that can
+  on any proxy in front of Load, and prefer the `Authorization: Bearer`
+  or `X-Load-Token` header (both are supported) for MCP clients that can
   send headers.
 
 For a shared or publicly distributed ChatGPT app, replace personal query-token
@@ -80,6 +80,11 @@ Reading never needs a scope. Writing is granted per domain:
 | `equipment:write` | Gym equipment | `update_gym_free_weights`, `upsert_gym_equipment`, `set_gym_equipment_image`, `apply_historical_equipment_backfill`, `undo_historical_equipment_backfill` |
 | `profile:write` | Profile | `update_user_properties` |
 | `sessions:write` | Workout history | `log_session` (append-only: adds a past session, never changes a saved one) |
+| `blueprint:write` | Goals and phase blueprint | `create_goal_with_phases`, `propose_or_commit_target_adjustment`, `transition_phase` |
+| `nutrition:write` | Nutrition logs | `sync_nutrition_logs` |
+| `recovery:write` | Recovery and activity | `sync_recovery_and_activity`, `tag_day_context` |
+| `measurements:write` | Body measurements | `log_measurements` |
+| `meta:write` | Control-loop governance | `mutate_meta_governance` |
 
 - A write tool called without its scope returns a tool error that names the
   missing scope, and changes nothing. `get_mcp_capability_index` reports the
@@ -104,7 +109,7 @@ upgrade migration gives each token that had it on `programs:write`,
 `equipment:write` and `profile:write`: exactly the tools it could already
 call. It never grants `sessions:write`, and a read-only token stays read-only.
 
-The old `canWrite` column is kept but no longer read. GymCoach still writes it
+The old `canWrite` column is kept but no longer read. Load still writes it
 (true only for a token holding all three scopes above), so going back to the
 previous version cannot widen any token: a token with fewer scopes is read-only
 there. A token the previous version creates during such a rollback has the
@@ -120,7 +125,9 @@ these write tools accept `dryRun: true`:
 `update_gym_free_weights`, `upsert_gym_equipment`, `create_program`,
 `update_program_metadata`, `add_workout`, `add_program_exercise`,
 `update_program_exercise`, `remove_program_exercise`,
-`reorder_workout_exercises`, `activate_program`, `log_session`.
+`reorder_workout_exercises`, `activate_program`, `log_session`,
+`create_goal_with_phases`, `propose_or_commit_target_adjustment`,
+`transition_phase`, `mutate_meta_governance`.
 
 - **A dry run saves nothing.** It runs the real write, with the same code and
   checks, inside a database transaction that is always rolled back, and
@@ -227,7 +234,7 @@ refusals are throttled, see below):
 | tool, scope | the write tool and the scope it requires |
 | outcome | `ok`, `refused` (`missing_scope`, `rate_limited`) or `error` with a short code (`not_found`, `conflict`, `invalid`, `rejected`, `audit_failed`, `server_error`) |
 | time | when the call was made |
-| argument digest | a SHA-256 hash of the arguments (two identical calls share it) and a short summary: IDs, numbers and flags as sent, text cut to 80 characters, image bytes replaced by their length, anything shaped like a GymCoach token redacted, at most 2 KB in all. The `confirmed` flag is left out of the summary. |
+| argument digest | a SHA-256 hash of the arguments (two identical calls share it) and a short summary: IDs, numbers and flags as sent, text cut to 80 characters, image bytes replaced by their length, anything shaped like a Load token redacted, at most 2 KB in all. The `confirmed` flag is left out of the summary. |
 
 The error message itself is never stored, only its code, and neither is the
 token value.
@@ -247,7 +254,7 @@ token value.
   minute, not one per refused call, so a flooding or looping token cannot
   turn every refused call into a database insert.
 - A call whose arguments fail the tool's input schema is answered by the MCP
-  layer before any GymCoach code runs, and is not audited.
+  layer before any Load code runs, and is not audited.
 - A dry run (`dryRun: true`) is not audited unless it is refused for a
   missing scope, see [Preview before writing](#preview-before-writing). A
   write call to a tool that accepts `dryRun` sent without `confirmed: true`
@@ -273,7 +280,7 @@ token value.
 
 Resources:
 
-- `gymcoach://instructions/agent`
+- `load://instructions/agent`
 
 Prompts:
 
@@ -307,6 +314,15 @@ Read tools:
 - `list_mcp_audit` (the [write audit log](#write-audit-log) of the owner's
   connections, newest first; `tokenId` keeps one connection, at most 100 rows
   per page, `nextCursor` to pass back as `cursor` for the next page)
+- `get_active_blueprint` (active Goal, ordered Phases, active PhaseTarget,
+  linked Program summary, and active MetaRulePolicy)
+- `get_wearable_sync_status` (active wearable ingest mode, missing dates for
+  biometrics and activity, manual locks, and connection metadata)
+- `get_inline_audit` (deterministic `InlineAuditSnapshot` across nutrition,
+  training, recovery, body composition, and diagnosis; optional `PeriodRollup`
+  persistence)
+- `get_meta_governance` (read-only access to active/historical
+  `MetaRulePolicy` and paginated `AdjustmentLedger`)
 
 Write tools (each needs the scope shown in [Token scopes](#token-scopes)):
 
@@ -339,6 +355,27 @@ Write tools (each needs the scope shown in [Token scopes](#token-scopes)):
   up to 500 past sets that have none; never overwrites an existing assignment)
 - `undo_historical_equipment_backfill` (revert one audited backfill, only while
   every affected set still matches what was applied)
+- `create_goal_with_phases` (`blueprint:write`; dryRun -> previewToken ->
+  confirmed: true)
+- `propose_or_commit_target_adjustment` (`blueprint:write`; bitemporal
+  `PhaseTarget` revision with policy warnings and optional `VolumeTarget`
+  mirroring)
+- `transition_phase` (`blueprint:write`; persists `PHASE_SUMMARY` rollup,
+  shifts overlapping next phase, syncs `User.deloadUntil` on `DELOAD`)
+- `sync_nutrition_logs` (`nutrition:write`; idempotent batch upsert with
+  `lastPayloadHash`)
+- `sync_recovery_and_activity` (`recovery:write`; field-level partial merge
+  respecting `manualLockedFields`, optional `ReadinessCheckin` mirroring only
+  when both `energyScore` and `sleepQuality` are present)
+- `tag_day_context` (`recovery:write`; upsert or remove `DayContextTag`)
+- `log_measurements` (`measurements:write`; weigh-ins through
+  `mutateBodyweightHistory()`, Navy BF% tape and muscle circumferences to
+  `BodyMeasurement`)
+- `mutate_meta_governance` (`meta:write`; `upsert_policy` and compensating
+  `revert_adjustment`)
+
+For Muse daily, weekly, and bi-weekly orchestration runbooks and the
+`fitbit-health-mcp` field-mapping table, see `docs/muse-orchestration.md`.
 
 ## Health check
 

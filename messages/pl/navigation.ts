@@ -5,6 +5,7 @@ export const navigation = {
   home: 'Start',
   history: 'Historia',
   progress: 'Postępy',
+  controlLoop: 'Kontrola',
   coach: 'Trener',
   chat: 'Czat',
   programs: 'Programy',

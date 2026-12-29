@@ -1,11 +1,11 @@
 # ============================================================
-# GymCoach - self-host in one command
+# Load - self-host in one command
 # ============================================================
 # Runs the prebuilt image from GHCR (no clone, no build) next to Postgres.
 # The image is linux/amd64 for now (arm64 is tracked in issue #411).
 # Migrations are applied on every start (a no-op when there is nothing new).
 #
-#   mkdir gymcoach && cd gymcoach
+#   mkdir load && cd load
 #   curl -fsSLo docker-compose.yml \
 #     https://raw.githubusercontent.com/gymcoach-app/gymcoach/main/docker-compose.selfhost.yml
 #   printf 'JWT_SECRET=%s\nPOSTGRES_PASSWORD=%s\n' \
@@ -32,7 +32,7 @@
 #   A local model (Ollama, LM Studio, vLLM): LLM_PROVIDER=openai-compatible,
 #   OPENAI_COMPATIBLE_BASE_URL=http://host.docker.internal:11434/v1 and
 #   OPENAI_COMPATIBLE_MODEL=<model name>
-# Without an AI key GymCoach is a plain tracker; the coach and chat screens
+# Without an AI key Load is a plain tracker; the coach and chat screens
 # say so.
 #
 # Back up the two named volumes: the database and the uploaded photos.
@@ -42,13 +42,13 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: gymcoach
+      POSTGRES_USER: load
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: gymcoach
+      POSTGRES_DB: load
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U gymcoach -d gymcoach']
+      test: ['CMD-SHELL', 'pg_isready -U load -d load']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -60,7 +60,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://gymcoach:${POSTGRES_PASSWORD}@db:5432/gymcoach
+      DATABASE_URL: postgresql://load:${POSTGRES_PASSWORD}@db:5432/load
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (openssl rand -base64 48)}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
@@ -68,7 +68,7 @@ services:
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
-      OPENROUTER_APP_NAME: GymCoach
+      OPENROUTER_APP_NAME: Load
       OPENROUTER_APP_URL: ${OPENROUTER_APP_URL:-https://github.com/gymcoach-app/gymcoach}
       OPENROUTER_MAX_TOKENS: ${OPENROUTER_MAX_TOKENS:-}
       # openai-compatible: any Chat Completions server (Ollama, LM Studio,

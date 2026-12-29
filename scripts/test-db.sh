@@ -17,22 +17,22 @@
 
 set -uo pipefail
 
-TEST_DATABASE_URL="postgresql://gymcoach_test:gymcoach_test@localhost:5434/gymcoach_test"
+TEST_DATABASE_URL="postgresql://load_test:load_test@localhost:5434/load_test"
 COMPOSE_FILE="docker-compose.test.yml"
-COMPOSE_PROJECT="gymcoach-test"
-CONTAINER="gymcoach-test-db"
+COMPOSE_PROJECT="load-test"
+CONTAINER="load-test-db"
 READY_TIMEOUT_SEC="${TEST_DB_READY_TIMEOUT_SEC:-60}"
 
-# Returns 0 only for postgres(ql)://user:pass@(localhost|127.0.0.1):5434/gymcoach_test
+# Returns 0 only for postgres(ql)://user:pass@(localhost|127.0.0.1):5434/load_test
 # with at most a `?schema=<identifier>` query (no host= or other override);
 # prints the reason on refusal.
 assert_test_db_url() {
   local url="$1"
-  local re='^postgres(ql)?://[A-Za-z0-9_]+:[A-Za-z0-9_]+@(localhost|127\.0\.0\.1):5434/gymcoach_test(\?schema=[A-Za-z0-9_]+)?$'
+  local re='^postgres(ql)?://[A-Za-z0-9_]+:[A-Za-z0-9_]+@(localhost|127\.0\.0\.1):5434/load_test(\?schema=[A-Za-z0-9_]+)?$'
   if [[ "$url" != *$'\n'* && "$url" != *$'\r'* && "$url" =~ $re ]]; then
     return 0
   fi
-  echo "refusing to migrate: '$url' is not the local test database (localhost:5434/gymcoach_test)" >&2
+  echo "refusing to migrate: '$url' is not the local test database (localhost:5434/load_test)" >&2
   return 1
 }
 
@@ -78,7 +78,7 @@ fi
 # Ready means accepting TCP connections: the image's temporary init server
 # listens on the Unix socket only, so it never counts.
 db_ready() {
-  dk exec "$CONTAINER" pg_isready -h 127.0.0.1 -U gymcoach_test -d gymcoach_test >/dev/null 2>&1
+  dk exec "$CONTAINER" pg_isready -h 127.0.0.1 -U load_test -d load_test >/dev/null 2>&1
 }
 
 if [ -n "$CONTAINER_CMD" ]; then
@@ -123,7 +123,7 @@ the test Postgres on :5434 is down and neither docker nor podman is available.
 Start Docker or Podman (on WSL with Docker Desktop: launch "Docker Desktop.exe"
 from /mnt/c/Program Files/Docker/Docker/ and wait ~20 s; on macOS with Podman:
 run "podman-compose -f docker-compose.test.yml up -d"), then re-run. Or run any
-Postgres 16 on localhost:5434 with user/password/db gymcoach_test.
+Postgres 16 on localhost:5434 with user/password/db load_test.
 EOF
   exit 1
 fi

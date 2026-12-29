@@ -1,6 +1,7 @@
 import { auth } from './auth';
 import { common } from './common';
 import { coach } from './coach';
+import { controlLoop } from './controlLoop';
 import { dashboard } from './dashboard';
 import { exercises } from './exercises';
 import { history } from './history';
@@ -14,6 +15,7 @@ const messages = {
   auth,
   common,
   coach,
+  controlLoop,
   dashboard,
   exercises,
   history,

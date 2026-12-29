@@ -3,11 +3,11 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db';
 import { MCP_WRITE_RATE_LIMIT } from '@/lib/mcp/limits';
-import { createGymCoachMcpServer } from '@/lib/mcp/server';
+import { createLoadMcpServer } from '@/lib/mcp/server';
 import { resetRateLimits } from '@/lib/rate-limit';
 import { MCP_LEGACY_WRITE_SCOPES } from '@/lib/mcp/scopes';
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 beforeEach(() => resetRateLimits());
@@ -18,7 +18,7 @@ afterEach(async () => {
 });
 
 async function connect(userId: string, tokenId: string) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: { tokenId, userId, scopes: MCP_LEGACY_WRITE_SCOPES },
     baseUrl: 'https://gymcoach.example',
   });

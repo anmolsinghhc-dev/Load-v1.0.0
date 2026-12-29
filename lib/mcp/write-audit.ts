@@ -118,9 +118,10 @@ export const MCP_WRITE_AUDIT_SUMMARY_MAX_CHARS = 2048;
 const OMITTED_KEYS = new Set(['imageBase64']);
 // The confirmation flag is the same on every call; it stays in the hash only.
 const SKIPPED_KEYS = new Set(['confirmed']);
-// Anything shaped like a GymCoach MCP token is redacted from a summary, in
+// Anything shaped like a Load MCP token is redacted from a summary, in
 // case an agent pastes one into a free-text field.
-const TOKEN_PATTERN = /gmc_[A-Za-z0-9_-]+/g;
+// Word boundary avoids false redaction on words like reload_plan or download_file.
+const TOKEN_PATTERN = /\bld_[A-Za-z0-9_-]+/g;
 
 export type McpWriteErrorCode =
   | 'missing_scope'

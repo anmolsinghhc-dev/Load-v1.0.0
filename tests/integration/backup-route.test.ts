@@ -325,7 +325,7 @@ describe('GET /api/backup - export completeness (issue #168)', () => {
     expect(res.status).toBe(200);
     const dump = await res.json();
 
-    expect(dump.version).toBe(18);
+    expect(dump.version).toBe(19);
     expect(dump.profile).toMatchObject({
       displayName: 'Julien',
       bodyweight: 82.5,
@@ -779,7 +779,7 @@ describe('POST /api/backup - malformed and oversized input (issue #168)', () => 
     await db.set.update({ where: { id: set.id }, data: { watchAvgHr: 131, watchMaxHr: 152 } });
     actAs(user.id);
     const dump = await (await getBackup()).json();
-    expect(dump.version).toBe(18);
+    expect(dump.version).toBe(19);
     const exportedSets = dump.sessions.flatMap(
       (s: { sets: Array<{ watchAvgHr: number | null; watchMaxHr: number | null }> }) => s.sets,
     );
@@ -821,7 +821,7 @@ describe('POST /api/backup - malformed and oversized input (issue #168)', () => 
     await db.session.update({ where: { id: first.id }, data: { importKey: 'sheet-2026-12-01' } });
     actAs(user.id);
     const dump = await (await getBackup()).json();
-    expect(dump.version).toBe(18);
+    expect(dump.version).toBe(19);
     expect(
       dump.sessions.filter((s: { importKey: string | null }) => s.importKey === 'sheet-2026-12-01'),
     ).toHaveLength(1);
@@ -902,7 +902,7 @@ describe('POST /api/backup - malformed and oversized input (issue #168)', () => 
     await seedGeneratedSessions(user.id);
     actAs(user.id);
     const dump = await (await getBackup()).json();
-    expect(dump.version).toBe(18);
+    expect(dump.version).toBe(19);
     const generated = dump.programs.find((p: { kind: string }) => p.kind === 'GENERATED_SESSIONS');
     expect(generated.workouts.map((w: { draftId: string | null }) => w.draftId)).toEqual([
       '3f2b8c1e-6d4a-4b7e-9f1a-2c3d4e5f6a7b',

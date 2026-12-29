@@ -3,7 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db';
 import {
-  createGymCoachMcpServer,
+  createLoadMcpServer,
   GYMCOACH_MCP_GRANTABLE_SCOPES,
   GYMCOACH_MCP_SCOPE_TOOLS,
 } from '@/lib/mcp/server';
@@ -17,7 +17,7 @@ import { buildProgramFromGenerated } from '@/lib/program-generation';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 afterEach(async () => {
@@ -26,7 +26,7 @@ afterEach(async () => {
 });
 
 async function connect(userId: string, scopes: readonly McpScope[]) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     // One limiter bucket per scope set, so the denial matrix never meets the
     // per-token write limit.
     principal: { tokenId: `token-${userId}-${scopes.join('+') || 'none'}`, userId, scopes },
@@ -99,6 +99,34 @@ async function seed(email: string) {
 
   // One valid call per write tool. Zod runs before the handler, so the
   // arguments must be valid for a refusal to prove the scope check.
+  const goalCalls = {
+    goal: {
+      name: 'Scope Cut',
+      goalType: 'CUT',
+      startDate: '2026-11-01',
+    },
+    phases: [
+      {
+        name: 'Cut 1',
+        phaseType: 'CUT',
+        sequenceOrder: 1,
+        startDate: '2026-11-01',
+        plannedEndDate: '2026-11-30',
+        exitCriteria: [],
+        initialTarget: {
+          dailyKcalTarget: 2200,
+          proteinTargetG: 160,
+          carbsTargetG: 220,
+          fatTargetG: 70,
+          weeklySessionsTarget: 4,
+          muscleVolumeTargets: {},
+          dailyStepsTarget: 10000,
+          targetWeeklyWeightDeltaKg: -0.5,
+        },
+      },
+    ],
+  };
+
   const calls: Record<string, Record<string, unknown>> = {
     update_user_properties: { currentWeightKg: 81 },
     update_gym_free_weights: { gymId: gym.id, dumbbellWeights: [99] },
@@ -138,6 +166,69 @@ async function seed(email: string) {
       startedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
       durationMin: 60,
       exercises: [{ name: 'Back Squat', sets: [{ weight: 100, reps: 5 }] }],
+    },
+    create_goal_with_phases: goalCalls,
+    propose_or_commit_target_adjustment: {
+      phaseId: set.id,
+      effectiveFrom: '2026-11-05',
+      patch: { dailyKcalTarget: 2100 },
+      rationale: 'Scope test adjustment',
+    },
+    transition_phase: {
+      currentPhaseId: set.id,
+      actualEndDate: '2026-11-30',
+      rationale: 'Scope test transition',
+    },
+    sync_nutrition_logs: {
+      entries: [
+        { date: '2026-11-05', calories: 2200, proteinG: 160, carbsG: 220, fatG: 70 },
+      ],
+    },
+    sync_recovery_and_activity: {
+      entries: [{ date: '2026-11-05', biometrics: { hrvRmssdMs: 65 } }],
+    },
+    tag_day_context: {
+      action: 'upsert',
+      date: '2026-11-05',
+      tag: 'TRAVEL',
+    },
+    log_measurements: {
+      weighIns: [{ date: '2026-11-05', weightKg: 76 }],
+    },
+    mutate_meta_governance: {
+      mutation: {
+        action: 'upsert_policy',
+        name: 'Scope test policy',
+        rules: {
+          schemaVersion: 1,
+          minEvaluationWindowDays: 10,
+          minAdherenceForRecalibrationPct: 80,
+          minTrainingAdherencePct: 75,
+          minWeighInCompletenessPct: 50,
+          minNutritionCompletenessPct: 70,
+          phaseTransitionWashoutDays: 10,
+          washoutKcalThreshold: 300,
+          mnarIncompleteDayWarnPct: 20,
+          minDaysBetweenKcalAdjustments: 14,
+          maxSingleKcalStep: 250,
+          minProteinGPerKg: 1.6,
+          minSleepHours: 7.0,
+          hrvFloorPctOfBaseline: 85.0,
+          rhrMaxDeltaAboveBaseline: 4.0,
+          maxAvgDailySleepDebtHours: 1.0,
+          maxEffectiveRir: 4,
+          phaseStallMaxDeltaKgPerWeek: 0.05,
+          offTrackToleranceMultiplier: 2.0,
+          complianceWeights: {
+            nutritionKcal: 0.35,
+            nutritionProtein: 0.25,
+            trainingSessions: 0.25,
+            dailySteps: 0.15,
+          },
+          requireDryRunBeforeCommit: false,
+        },
+        rationale: 'Scope test policy update',
+      },
     },
   };
 
@@ -260,6 +351,11 @@ describe('MCP token scopes', () => {
       'equipment:write': 'update_gym_free_weights',
       'profile:write': 'update_user_properties',
       'sessions:write': 'log_session',
+      'blueprint:write': 'create_goal_with_phases',
+      'nutrition:write': 'sync_nutrition_logs',
+      'recovery:write': 'sync_recovery_and_activity',
+      'measurements:write': 'log_measurements',
+      'meta:write': 'mutate_meta_governance',
     };
     const scopes = Object.keys(representative) as Array<keyof typeof representative>;
 
@@ -268,11 +364,29 @@ describe('MCP token scopes', () => {
       const client = await connect(user.id, [granted]);
 
       for (const scope of scopes) {
-        const response = await call(client, calls, representative[scope]);
-        if (scope === granted) {
-          expect(response.isError, `${granted} -> ${representative[scope]}`).toBeFalsy();
+        const repTool = representative[scope];
+        let response: Awaited<ReturnType<Client['callTool']>>;
+        if (
+          scope === granted &&
+          (repTool === 'create_goal_with_phases' || repTool === 'mutate_meta_governance')
+        ) {
+          const preview = await client.callTool({
+            name: repTool,
+            arguments: { dryRun: true, ...calls[repTool] },
+          });
+          expect(preview.isError, `${granted} preview -> ${repTool}: ${textOf(preview)}`).toBeFalsy();
+          const previewToken = (preview.structuredContent as { previewToken: string }).previewToken;
+          response = await client.callTool({
+            name: repTool,
+            arguments: { confirmed: true, previewToken, ...calls[repTool] },
+          });
         } else {
-          expect(response.isError, `${granted} -> ${representative[scope]}`).toBe(true);
+          response = await call(client, calls, repTool);
+        }
+        if (scope === granted) {
+          expect(response.isError, `${granted} -> ${repTool}: ${textOf(response)}`).toBeFalsy();
+        } else {
+          expect(response.isError, `${granted} -> ${repTool}`).toBe(true);
           expect(textOf(response)).toContain(`lacks the ${scope} scope`);
         }
       }
@@ -291,7 +405,11 @@ describe('MCP token scopes', () => {
       expect(saved.gyms[0]?.dumbbellWeights).toEqual(
         granted === 'equipment:write' ? [99] : [10, 20],
       );
-      expect(saved.bodyweight).toBe(granted === 'profile:write' ? 81 : 75);
+      // update_user_properties sets bodyweight to 81; log_measurements logs a
+      // 76 kg weigh-in which syncs User.bodyweight via mutateBodyweightHistory().
+      expect(saved.bodyweight).toBe(
+        granted === 'profile:write' ? 81 : granted === 'measurements:write' ? 76 : 75,
+      );
       // The seed holds one session; log_session adds one.
       expect(await db.session.count({ where: { userId: user.id } })).toBe(
         granted === 'sessions:write' ? 2 : 1,
@@ -322,6 +440,15 @@ describe('MCP token scopes', () => {
     ],
     'profile:write': ['update_user_properties'],
     'sessions:write': ['log_session'],
+    'blueprint:write': [
+      'create_goal_with_phases',
+      'propose_or_commit_target_adjustment',
+      'transition_phase',
+    ],
+    'nutrition:write': ['sync_nutrition_logs'],
+    'recovery:write': ['sync_recovery_and_activity', 'tag_day_context'],
+    'measurements:write': ['log_measurements'],
+    'meta:write': ['mutate_meta_governance'],
   };
 
   it('lets a token holding one scope call every tool of that scope, and no other write tool', async () => {
@@ -338,6 +465,7 @@ describe('MCP token scopes', () => {
     for (const granted of GYMCOACH_MCP_GRANTABLE_SCOPES) {
       const { user, calls } = await seed(`mcp-scopes-all-${granted.replace(':', '-')}@test.dev`);
       const client = await connect(user.id, [granted]);
+      let createdPhaseId: string | null = null;
 
       for (const tool of GRANTED_ORDER[granted]) {
         if (tool === 'undo_historical_equipment_backfill') {
@@ -350,7 +478,38 @@ describe('MCP token scopes', () => {
           expect(audits).toHaveLength(1);
           calls[tool] = { auditId: audits[0]!.auditId };
         }
-        const response = await call(client, calls, tool);
+        if (tool === 'propose_or_commit_target_adjustment' && createdPhaseId) {
+          calls[tool] = { ...calls[tool], phaseId: createdPhaseId };
+        }
+        if (tool === 'transition_phase' && createdPhaseId) {
+          calls[tool] = { ...calls[tool], currentPhaseId: createdPhaseId };
+        }
+        let response: Awaited<ReturnType<Client['callTool']>>;
+        if (
+          tool === 'create_goal_with_phases' ||
+          tool === 'propose_or_commit_target_adjustment' ||
+          tool === 'transition_phase' ||
+          tool === 'mutate_meta_governance'
+        ) {
+          const preview = await client.callTool({
+            name: tool,
+            arguments: { dryRun: true, ...calls[tool] },
+          });
+          expect(preview.isError, `${granted} preview -> ${tool}: ${textOf(preview)}`).toBeFalsy();
+          const previewToken = (preview.structuredContent as { previewToken: string }).previewToken;
+          response = await client.callTool({
+            name: tool,
+            arguments: { confirmed: true, previewToken, ...calls[tool] },
+          });
+          if (tool === 'create_goal_with_phases') {
+            const phases = (
+              response.structuredContent as { phases?: Array<{ id: string }> } | undefined
+            )?.phases;
+            createdPhaseId = phases?.[0]?.id ?? null;
+          }
+        } else {
+          response = await call(client, calls, tool);
+        }
         expect(response.isError, `${granted} -> ${tool}: ${textOf(response)}`).toBeFalsy();
       }
 

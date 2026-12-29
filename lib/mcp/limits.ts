@@ -91,7 +91,7 @@ export function consumeMcpWriteQuota(tokenId: string, now: number = Date.now()):
   if (!ok) {
     throw new McpWriteRefusal(
       'rate_limited',
-      `Too many write calls for this GymCoach MCP token. Retry in ${retryAfterSec}s.`,
+      `Too many write calls for this Load MCP token. Retry in ${retryAfterSec}s.`,
       retryAfterSec * 1000,
     );
   }
@@ -146,7 +146,7 @@ export function consumeMcpLogSessionQuota(tokenId: string, now: number = Date.no
     if (!ok) {
       throw new McpWriteRefusal(
         'rate_limited',
-        `Too many log_session calls for this GymCoach MCP token (at most ${limit} ${period}). Retry in ${retryAfterSec}s.`,
+        `Too many log_session calls for this Load MCP token (at most ${limit} ${period}). Retry in ${retryAfterSec}s.`,
         retryAfterSec * 1000,
       );
     }
@@ -166,7 +166,7 @@ export function consumeMcpLogSessionUserQuota(userId: string, now: number = Date
   if (!ok) {
     throw new McpWriteRefusal(
       'rate_limited',
-      `Too many log_session calls for this GymCoach account (at most ${MCP_LOG_SESSION_USER_DAILY_LIMIT} per day, all MCP connections together). Retry in ${retryAfterSec}s.`,
+      `Too many log_session calls for this Load account (at most ${MCP_LOG_SESSION_USER_DAILY_LIMIT} per day, all MCP connections together). Retry in ${retryAfterSec}s.`,
       retryAfterSec * 1000,
     );
   }
@@ -192,7 +192,7 @@ export function consumeMcpDryRunQuota(tokenId: string, now: number = Date.now())
   if (!ok) {
     throw new McpWriteRefusal(
       'rate_limited',
-      `Too many dry runs for this GymCoach MCP token. Retry in ${retryAfterSec}s.`,
+      `Too many dry runs for this Load MCP token. Retry in ${retryAfterSec}s.`,
       retryAfterSec * 1000,
     );
   }

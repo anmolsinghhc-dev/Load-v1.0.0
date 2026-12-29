@@ -40,13 +40,15 @@ describe('digestMcpArguments', () => {
     const notes = 'x'.repeat(5000);
     const argsSummary = digestMcpArguments({
       notes,
-      description: 'my token is gmc_abcDEF123-_xyz, keep it',
+      description: 'my token is ld_abcDEF123-_xyz, reload_plan and download_file stay intact',
       imageBase64: 'A'.repeat(100_000),
     }).argsSummary as unknown as Record<string, string>;
     expect(argsSummary.notes).toBe(
       `${'x'.repeat(MCP_WRITE_AUDIT_SUMMARY_MAX_STRING)}... (5000 chars)`,
     );
-    expect(argsSummary.description).toBe('my token is [redacted], keep it');
+    expect(argsSummary.description).toBe(
+      'my token is [redacted], reload_plan and download_file stay intact',
+    );
     expect(argsSummary.imageBase64).toBe('[omitted, 100000 chars]');
   });
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# verify.sh — the GymCoach green-gate.
+# verify.sh — the Load green-gate.
 #
 # This is the self-verification step every autonomous loop must pass before it
 # claims a task is done (see docs/loops/). It mirrors the CI "quality" + "build"
@@ -46,7 +46,7 @@ verify_record_init "$ROOT" "$([ "$FULL" = "1" ] && echo full || echo default)"
 fail() { verify_step_done failed; echo ""; echo "❌ GREEN-GATE FAILED at: $1"; exit 1; }
 step() { verify_step "$1"; echo ""; echo "▶ $2"; }
 
-echo "GymCoach green-gate — node $(node -v 2>/dev/null || echo '??'), npm $(npm -v 2>/dev/null || echo '??')"
+echo "Load green-gate — node $(node -v 2>/dev/null || echo '??'), npm $(npm -v 2>/dev/null || echo '??')"
 
 # Machine-wide limit on concurrent heavy runs (roadmap milestone 2): at most
 # GYMCOACH_HEAVY_SLOTS verify runs (default: a quarter of the cores) lint, test
@@ -97,7 +97,7 @@ if [ "$FULL" = "1" ]; then
   # wait instead; it is released automatically when this process exits. CI
   # never goes through this script, so it is unaffected.
   verify_step infra-lock
-  LOCK_FILE="${TMPDIR:-/tmp}/gymcoach-test-infra.lock"
+  LOCK_FILE="${TMPDIR:-/tmp}/load-test-infra.lock"
   exec 9>"$LOCK_FILE" || fail "test-infra lock (cannot open $LOCK_FILE)"
   if ! flock --nonblock 9; then
     echo "  another verify run holds the shared test infra (:5434/:3031); waiting for the lock..."

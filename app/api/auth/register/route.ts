@@ -6,6 +6,7 @@ import { Prisma } from '@/prisma/generated/client';
 import { signSession, SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from '@/lib/auth';
 import { registerSchema } from '@/lib/schemas/auth';
 import { EXERCISE_CATALOG } from '@/lib/exercise-catalog';
+import { seedDefaultMuscleCredits } from '@/lib/control-loop/muscle-credits';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { ApiError, readJsonWithCap, SMALL_JSON_BODY_MAX_BYTES } from '@/lib/api';
 
@@ -73,13 +74,17 @@ export async function POST(req: Request) {
     // a catalog whose email could not be registered again (#593).
     let user;
     try {
-      user = await db.user.create({
-        data: {
-          email,
-          passwordHash,
-          displayName: displayName ?? null,
-          exercises: { createMany: { data: EXERCISE_CATALOG } },
-        },
+      user = await db.$transaction(async (tx) => {
+        const created = await tx.user.create({
+          data: {
+            email,
+            passwordHash,
+            displayName: displayName ?? null,
+            exercises: { createMany: { data: EXERCISE_CATALOG } },
+          },
+        });
+        await seedDefaultMuscleCredits(tx, created.id);
+        return created;
       });
     } catch (err) {
       // Two requests for one email (a double submit) both pass the check

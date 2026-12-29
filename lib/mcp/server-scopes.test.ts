@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  createGymCoachMcpServer,
+  createLoadMcpServer,
   GYMCOACH_MCP_GRANTABLE_SCOPES,
   GYMCOACH_MCP_SCOPE_TOOLS,
   hasMcpWriteAccess,
@@ -24,7 +24,7 @@ interface ScopeIndex {
   capabilities: Record<string, { read?: string[]; write?: string[] }>;
 }
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 afterEach(async () => {
@@ -33,7 +33,7 @@ afterEach(async () => {
 });
 
 async function capabilityIndex(scopes: readonly McpScope[]) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: { tokenId: 'token-scopes', userId: 'user-1', scopes },
     baseUrl: 'https://gymcoach.example',
   });
@@ -72,6 +72,15 @@ describe('GymCoach MCP scope map', () => {
       // Append-only session logging (issue #331, step 6): no tool on this
       // scope edits or deletes a saved session or set.
       'sessions:write': ['log_session'],
+      'blueprint:write': [
+        'create_goal_with_phases',
+        'propose_or_commit_target_adjustment',
+        'transition_phase',
+      ],
+      'nutrition:write': ['sync_nutrition_logs'],
+      'recovery:write': ['sync_recovery_and_activity', 'tag_day_context'],
+      'measurements:write': ['log_measurements'],
+      'meta:write': ['mutate_meta_governance'],
     });
   });
 
@@ -81,6 +90,11 @@ describe('GymCoach MCP scope map', () => {
       'equipment:write',
       'profile:write',
       'sessions:write',
+      'blueprint:write',
+      'nutrition:write',
+      'recovery:write',
+      'measurements:write',
+      'meta:write',
     ]);
     // Derived, not listed: a scope becomes grantable with its first tool.
     expect(GYMCOACH_MCP_GRANTABLE_SCOPES).toEqual(
@@ -126,7 +140,9 @@ describe('get_mcp_capability_index scopes', () => {
     expect(index.writeAccess).toBe(false);
     expect(index.writeAccessNote).toMatch(/read-only/);
     expect(index.scopes.granted).toEqual([]);
-    expect(index.scopes.tools.map((entry) => entry.granted)).toEqual([false, false, false, false]);
+    expect(index.scopes.tools.map((entry) => entry.granted)).toEqual(
+      MCP_SCOPES.map(() => false),
+    );
   });
 
   it('reports a partial token: granted scopes, their tools, and what is refused', async () => {
@@ -143,7 +159,7 @@ describe('get_mcp_capability_index scopes', () => {
     expect(index.writeAccessNote).toMatch(/only the write tools of its granted scopes/);
     expect(index.writeAccessNote).toContain('equipment:write');
     expect(index.writeAccessNote).toMatch(
-      /programs:write, profile:write, sessions:write are refused/,
+      /programs:write, profile:write, sessions:write, blueprint:write, nutrition:write, recovery:write, measurements:write, meta:write are refused/,
     );
     expect(index.writeAccessNote).not.toMatch(/read-only/);
     expect(index.writeAccessNote).toMatch(/confirmed: true/);
@@ -157,8 +173,10 @@ describe('get_mcp_capability_index scopes', () => {
       granted: false,
       tools: ['log_session'],
     });
-    // The session write is the one tool such a token cannot call.
-    expect(index.writeAccessNote).toMatch(/sessions:write are refused/);
+    // The session and control-loop scopes are not granted to pre-scope tokens.
+    expect(index.writeAccessNote).toMatch(
+      /sessions:write, blueprint:write, nutrition:write, recovery:write, measurements:write, meta:write are refused/,
+    );
   });
 
   it('reports a token holding only sessions:write as able to log sessions and nothing else', async () => {
@@ -167,8 +185,19 @@ describe('get_mcp_capability_index scopes', () => {
     expect(index.writeAccess).toBe(true);
     expect(index.writeAccessNote).toContain('granted scopes (sessions:write)');
     expect(index.writeAccessNote).toMatch(
-      /programs:write, equipment:write, profile:write are refused/,
+      /programs:write, equipment:write, profile:write, blueprint:write, nutrition:write, recovery:write, measurements:write, meta:write are refused/,
     );
+  });
+
+  it('keeps get_meta_governance strictly read-only and mutate_meta_governance under meta:write', async () => {
+    const index = await capabilityIndex([]);
+    expect(index.capabilities.metaGovernance).toMatchObject({
+      read: ['get_meta_governance'],
+      write: ['mutate_meta_governance'],
+    });
+    expect(GYMCOACH_MCP_SCOPE_TOOLS['meta:write']).toEqual(['mutate_meta_governance']);
+    const scoped = MCP_SCOPES.flatMap((scope) => GYMCOACH_MCP_SCOPE_TOOLS[scope]) as string[];
+    expect(scoped).not.toContain('get_meta_governance');
   });
 
   it('reports a token holding every scope as able to call every write tool', async () => {

@@ -1,6 +1,6 @@
 <div align="center">
 
-# GymCoach
+# Load
 
 **The self-hosted workout tracker with an AI coach that actually knows your training.**
 
@@ -40,14 +40,14 @@ subscription.
 </tr>
 </table>
 
-## Why GymCoach
+## Why Load
 
-Looking for a self-hosted alternative to Strong, Hevy or Fitbod? GymCoach is a
+Looking for a self-hosted alternative to Strong, Hevy or Fitbod? Load is a
 complete training tracker you run yourself, plus something self-hosted trackers
 rarely have: an AI coach grounded in your own numbers, running on the LLM key
 you choose.
 
-|                                                            | GymCoach | Typical cloud app | Typical self-hosted tracker |
+|                                                            | Load | Typical cloud app | Typical self-hosted tracker |
 | ---------------------------------------------------------- | :------: | :---------------: | :-------------------------: |
 | Your data in your own database                             |    ✅    |        ❌         |             ✅              |
 | AI coach that reads your sessions and explains why         |    ✅    |  💰 subscription  |             ❌              |
@@ -57,7 +57,7 @@ you choose.
 | Full export, nothing paywalled                             |    ✅    |      varies       |             ✅              |
 | ChatGPT / MCP connector                                    |    ✅    |        ❌         |             ❌              |
 
-With no AI key set, GymCoach is still a clean, fast tracker. Add a key later to
+With no AI key set, Load is still a clean, fast tracker. Add a key later to
 turn on the coach, the chat and program generation.
 
 ## Self-host in one minute
@@ -89,12 +89,12 @@ For reverse proxies, HTTPS on a home network, backups, upgrades and choosing a
 model, see [docs/self-hosting.md](docs/self-hosting.md). Common questions are
 answered in [docs/faq.md](docs/faq.md).
 
-If GymCoach is useful to you, **a ⭐ on the repo is the best way to help other
+If Load is useful to you, **a ⭐ on the repo is the best way to help other
 lifters find it.**
 
 ## This repo largely maintains itself
 
-GymCoach is also an experiment in **autonomous software development**. Claude Code
+Load is also an experiment in **autonomous software development**. Claude Code
 agents maintain a real application through documented loops: select an issue,
 implement it on a branch, run the checks, open a PR, review it independently, and
 merge eligible changes through a gate that requires green CI and a structured
@@ -108,7 +108,7 @@ The feedback comes from running software: unit and integration tests, Playwright
 E2E tests, a production Docker smoke test, and independent reviews. Runs leave a
 public journal; recurring mistakes become lessons and changes to the procedures.
 The AI coach inside the app and the agents developing the repository are separate
-systems. Self-hosting GymCoach does not start a development agent.
+systems. Self-hosting Load does not start a development agent.
 
 **Next experiment:** measure whether the maintainer itself improves. The roadmap
 covers durable execution, enforced budgets, replayable development tasks, and
@@ -366,7 +366,7 @@ on your own key - all self-hosted.
   [docs/chatgpt-mcp.md](docs/chatgpt-mcp.md).
 - **Import and export** - bring history in from a Strong (warm-up, failure
   and drop set markers kept) or Hevy CSV, or from
-  GymCoach's own history CSV (a spreadsheet with the same columns works too;
+  Load's own history CSV (a spreadsheet with the same columns works too;
   dry-run preview, duplicate-safe, cardio included), from an Apple Health
   export or a Strava archive, and export everything back to CSV or TCX anytime.
   A JSON backup in Settings exports your whole account and restores it,
@@ -381,7 +381,7 @@ on your own key - all self-hosted.
 
 ## Principles
 
-A few beliefs shaped GymCoach:
+A few beliefs shaped Load:
 
 - Your training data is yours. It lives in a Postgres database you control, not on someone else's servers. No ads, no tracking, no account you cannot delete.
 - AI should be optional and yours to pay for. The coach runs on your own Anthropic or OpenRouter key, or on a model you host, so there is no subscription and no rate-limited "free tier". With no key set, the app is a clean, fast tracker.
@@ -389,7 +389,7 @@ A few beliefs shaped GymCoach:
 - Evidence over hype. Load progression uses double-progression logic, and the coach is prompted to reason from your data (and cite the usual names: Schoenfeld, Helms, Israetel) rather than invent.
 - Self-hosting should be boring: one Docker Compose file, one database, standard Next.js.
 
-I built it for my own training and open-sourced it under MIT. There is nothing to buy: a [public demo](https://demo-gymcoach.mesureprivee.com) lets you look around, but GymCoach is meant to be self-hosted. Clone it, run it, change it.
+I built it for my own training and open-sourced it under MIT. There is nothing to buy: a [public demo](https://demo-gymcoach.mesureprivee.com) lets you look around, but Load is meant to be self-hosted. Clone it, run it, change it.
 
 ## How it works
 
@@ -487,7 +487,7 @@ npm run test:coverage   # with coverage report
 
 # Integration + E2E use a dedicated Postgres (docker-compose.test.yml, port 5434):
 docker compose -f docker-compose.test.yml up -d
-DATABASE_URL=postgresql://gymcoach_test:gymcoach_test@localhost:5434/gymcoach_test \
+DATABASE_URL=postgresql://load_test:load_test@localhost:5434/load_test \
   npx prisma migrate deploy
 npm run test:integration
 npm run build && npm run test:e2e

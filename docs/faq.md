@@ -1,4 +1,4 @@
-# GymCoach FAQ
+# Load FAQ
 
 Short answers to the questions self-hosters ask most. Setup, backups, upgrades
 and model choice are covered in more depth in
@@ -27,7 +27,7 @@ lets Docker bypass `ufw` and answer on the LAN.
 
 ### Can I serve it under a subpath, like example.com/gym?
 
-No. GymCoach is built as a standalone Next.js app without a base path, and no
+No. Load is built as a standalone Next.js app without a base path, and no
 configuration exposes one. Use a subdomain (`gym.example.com`) instead.
 
 ## Accounts and access
@@ -99,11 +99,11 @@ Nobody else could trigger this for them. The password is readable in such a
 URL (URL-encoded, not hashed), and the URL went wherever page requests go.
 What may hold it:
 
-- **The access log of whatever handles the requests in front of GymCoach**:
+- **The access log of whatever handles the requests in front of Load**:
   your reverse proxy (Nginx, Caddy, Traefik), and any service that terminates
   TLS before it, such as a CDN or a tunnel provider, whose logs you may not
   control. It is in the request line, and in the referer field of the
-  requests that page made next if the log format records it. GymCoach itself
+  requests that page made next if the log format records it. Load itself
   does not log requests. Search the logs you keep for `/login?` and
   `/signup?` followed by `password=`, for example
   `grep -E '/(login|signup)\?[^ "]*password=' access.log`, and delete or
@@ -111,7 +111,7 @@ What may hold it:
 - **The history of the browser that was used**, and of the other devices that
   browser syncs its history to.
 - **The offline cache of the app in that browser** (the service worker's
-  `pages` cache). GymCoach removes these entries by itself the next time the
+  `pages` cache). Load removes these entries by itself the next time the
   app is opened in that browser after the upgrade.
 
 If you find such a line, or cannot rule it out for logs someone else can
@@ -178,7 +178,7 @@ export first if you are unsure.
    then **Export All Health Data**. The phone builds an `export.zip`; on a long
    history this takes a few minutes and the file can weigh hundreds of MB.
 2. Save it where the browser can reach it (Files, AirDrop to a Mac, ...).
-3. In GymCoach, open **Settings**, **Import training history**, pick
+3. In Load, open **Settings**, **Import training history**, pick
    **Apple Health** as the source and choose the `export.zip` (the `export.xml`
    inside it works too).
 4. Check the preview, then confirm.
@@ -187,7 +187,7 @@ What to expect:
 
 - **The file stays on your device.** The browser reads it as a stream and only
   sends workout summaries (type, start, duration, distance, average and peak
-  heart rate) to your GymCoach server, a few hundred at a time. Routes, ECGs
+  heart rate) to your Load server, a few hundred at a time. Routes, ECGs
   and every other health record in the export are never read or sent.
 - **Cardio only.** Running, walking, hiking, cycling, swimming, rowing,
   elliptical, stair climbing and jump rope land on an exercise of that name;
@@ -220,9 +220,9 @@ What to expect:
    **Request Your Archive**. Strava emails a download link, usually within a
    few hours.
 2. Download the zip (`export_<number>.zip`). Do not unzip it.
-3. In GymCoach, open **Settings**, **Import training history**, pick **Strava**
+3. In Load, open **Settings**, **Import training history**, pick **Strava**
    as the source and choose the zip.
-4. GymCoach checks every activity, then shows one preview: how many activities
+4. Load checks every activity, then shows one preview: how many activities
    will be imported, per exercise, and what is left out. Confirm to import.
 
 What to expect:
@@ -231,7 +231,7 @@ What to expect:
   reads two things only: `activities.csv` and the files of the `activities`
   folder (`.fit`, `.gpx`, `.tcx`, each possibly `.gz`). Photos, videos and the
   rest of the archive are never decompressed. Each activity file is then sent
-  to your GymCoach server through the same FIT, GPX and TCX imports as a file
+  to your Load server through the same FIT, GPX and TCX imports as a file
   you would pick by hand, so the result is identical: one cardio session per
   activity, with duration, distance, heart rate and the pace track when the
   file has them.
@@ -252,7 +252,7 @@ What to expect:
   open. **Cancel** stops at any point; what was already imported stays, and
   running the import again skips it.
 - **Other languages.** Strava writes the header of `activities.csv` in your
-  account's language. GymCoach finds the file column by its content, so the
+  account's language. Load finds the file column by its content, so the
   import does not depend on the language.
 
 ### I restored the database but my progress photos are gone. Why?
@@ -261,7 +261,7 @@ Photos live in the `uploads` volume, not in Postgres. Restore the
 `uploads.tar.gz` archive alongside the dump; the commands are in the
 [self-hosting guide](self-hosting.md#restore-onto-the-same-host).
 
-### How do I move GymCoach to a new server?
+### How do I move Load to a new server?
 
 Back up the three parts on the old host, copy `docker-compose.yml`, `.env` and
 the backup folder, and follow
@@ -272,7 +272,7 @@ or the tunnel at the new machine once the login page answers locally.
 
 ### Do I need an API key?
 
-No. Without a key GymCoach is a plain tracker; the coach screens say that no
+No. Without a key Load is a plain tracker; the coach screens say that no
 provider is configured. Add a key to turn on the weekly debrief, the chat,
 program generation and the free-text set parser.
 
@@ -332,7 +332,7 @@ Your provider bills per token; there are no numbers in the repository because
 prices change. The chat reply is the biggest single cost (up to 4096 output
 tokens per reply); the weekly debrief, program generation and the free-text set
 parser follow. Use a smaller model if the bill matters, or `LLM_PROVIDER=demo` to
-click through without spending. GymCoach has no built-in spend cap, so watch the
+click through without spending. Load has no built-in spend cap, so watch the
 provider dashboard. See
 [choose a model](self-hosting.md#choose-a-model-for-the-ai-coach).
 

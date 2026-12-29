@@ -99,6 +99,22 @@ export const settings = {
     distanceAuto: 'Automatycznie (zgodnie z jednostką ciężaru)',
     kilometers: 'Kilometry (km)',
     miles: 'Mile (mi)',
+    timezone: 'Strefa czasowa IANA',
+    timezoneDescription:
+      'Grupuje meldunki, diete i dane wearable wedlug lokalnego dnia kalendarzowego.',
+    timezoneInvalid: 'Podaj poprawna strefe IANA (np. UTC, Europe/Warsaw, Asia/Kolkata).',
+  },
+  wearables: {
+    title: 'Tryb integracji wearable',
+    description: 'Okresla sposob przesylania snu, HRV, tetna i aktywnosci do Load.',
+    museTitle: 'Orkiestracja Muse (MCP)',
+    museDescription:
+      'Aktywny tryb. Zewnetrzna orkiestracja AI synchronizuje dane przez narzedzia MCP.',
+    activeBadge: 'Aktywny',
+    directTitle: 'Bezposrednia synchronizacja (Google Health v4)',
+    directDescription:
+      'Tylko przygotowany interfejs. OAuth i synchronizacja HTTP sa nieaktywne w tej wersji.',
+    provisionedBadge: 'Przygotowane (nieaktywne)',
   },
   backup: {
     title: 'Dane',
@@ -185,7 +201,7 @@ export const settings = {
         'Przenieś treningi cardio z Apple Zdrowie: {hint}. Sprawdź tutaj podgląd, a potem potwierdź.',
       chooseFile: 'Wybierz export.zip',
       privacy:
-        'Eksport jest odczytywany na tym urządzeniu, bez względu na rozmiar: na Twój serwer GymCoach trafiają tylko podsumowania treningów (rodzaj, data, czas, dystans, tętno). Treningi siłowe są pomijane, a treningi, które już są w Twojej historii, nie są importowane drugi raz.',
+        'Eksport jest odczytywany na tym urządzeniu, bez względu na rozmiar: na Twój serwer Load trafiają tylko podsumowania treningów (rodzaj, data, czas, dystans, tętno). Treningi siłowe są pomijane, a treningi, które już są w Twojej historii, nie są importowane drugi raz.',
       reading: 'Odczytywanie eksportu: {read} z {total} MB',
       sending: 'Wysyłanie partii {done} z {total}',
       waiting: 'Osiągnięto limit importu, ciąg dalszy za {seconds} s',
@@ -219,7 +235,7 @@ export const settings = {
         'Przenieś swoje aktywności ze Stravy: {hint}. Sprawdź tutaj podgląd, a potem potwierdź.',
       chooseFile: 'Wybierz archiwum Stravy',
       privacy:
-        'Archiwum jest rozpakowywane na tym urządzeniu: na Twój serwer GymCoach trafiają tylko pliki aktywności (FIT, GPX, TCX); zdjęcia i cała reszta nie są nigdy odczytywane. Import jest ograniczony do 10 żądań na minutę, więc długa historia trochę potrwa: nie zamykaj tej karty. Aktywności, które już są w Twojej historii, nie są importowane drugi raz.',
+        'Archiwum jest rozpakowywane na tym urządzeniu: na Twój serwer Load trafiają tylko pliki aktywności (FIT, GPX, TCX); zdjęcia i cała reszta nie są nigdy odczytywane. Import jest ograniczony do 10 żądań na minutę, więc długa historia trochę potrwa: nie zamykaj tej karty. Aktywności, które już są w Twojej historii, nie są importowane drugi raz.',
       checking:
         'Sprawdzanie archiwum: {read} z {total} MB, sprawdzono: {count, plural, one {# aktywność} few {# aktywności} many {# aktywności} other {# aktywności}}',
       importing:
@@ -241,7 +257,7 @@ export const settings = {
       withoutFile:
         '{count, plural, one {# aktywność bez pliku (wpisana ręcznie w Stravie) zostanie pominięta} few {# aktywności bez pliku (wpisane ręcznie w Stravie) zostaną pominięte} many {# aktywności bez pliku (wpisanych ręcznie w Stravie) zostanie pominiętych} other {# aktywności bez pliku (wpisanej ręcznie w Stravie) zostanie pominięte}}',
       unsupported:
-        '{count, plural, one {# plik w formacie, którego GymCoach nie odczytuje, zostanie pominięty} few {# pliki w formacie, którego GymCoach nie odczytuje, zostaną pominięte} many {# plików w formacie, którego GymCoach nie odczytuje, zostanie pominiętych} other {# pliku w formacie, którego GymCoach nie odczytuje, zostanie pominięte}}',
+        '{count, plural, one {# plik w formacie, którego Load nie odczytuje, zostanie pominięty} few {# pliki w formacie, którego Load nie odczytuje, zostaną pominięte} many {# plików w formacie, którego Load nie odczytuje, zostanie pominiętych} other {# pliku w formacie, którego Load nie odczytuje, zostanie pominięte}}',
       tooLarge:
         '{count, plural, one {# plik większy niż 5 MB zostanie pominięty} few {# pliki większe niż 5 MB zostaną pominięte} many {# plików większych niż 5 MB zostanie pominiętych} other {# pliku większego niż 5 MB zostanie pominięte}}',
       unreadableFiles:
@@ -254,7 +270,7 @@ export const settings = {
   mcp: {
     title: 'ChatGPT i MCP',
     description:
-      'Połącz zewnętrznego agenta AI z danymi GymCoach. Tokeny możesz unieważnić w każdej chwili.',
+      'Połącz zewnętrznego agenta AI z danymi Load. Tokeny możesz unieważnić w każdej chwili.',
     keyName: 'Nazwa połączenia',
     create: 'Utwórz połączenie',
     created: 'Połączenie MCP utworzone.',
@@ -282,6 +298,31 @@ export const settings = {
         name: 'Historia treningów',
         description:
           'Zapisywanie minionych treningów z ich ćwiczeniami i seriami. Zapisane sesje nigdy nie są zmieniane ani usuwane. Zapisane serie liczą się do Twoich rekordów, celów i porad trenera.',
+      },
+      blueprintWrite: {
+        name: 'Cele i plan faz',
+        description:
+          'Tworzenie celów i faz, dostosowywanie celów faz oraz przejścia między fazami.',
+      },
+      nutritionWrite: {
+        name: 'Dziennik żywienia',
+        description:
+          'Zapisywanie i aktualizacja kalorii, makroskładników, błonnika, wody i oznaczeń pełnego dnia.',
+      },
+      recoveryWrite: {
+        name: 'Regeneracja i aktywność',
+        description:
+          'Synchronizacja danych biometrycznych, subiektywnych ocen, kroków, cardio i tagów kontekstu dnia.',
+      },
+      measurementsWrite: {
+        name: 'Pomiary ciała',
+        description:
+          'Zapisywanie codziennych ważeń, pomiarów U.S. Navy oraz obwodów mięśniowych.',
+      },
+      metaWrite: {
+        name: 'Zarządzanie regułami pętli',
+        description:
+          'Aktualizacja progów meta-reguł i kompensacyjne cofanie ostatniej zmiany w danej kategorii.',
       },
     },
     readyTitle: 'Adres URL konektora ChatGPT jest gotowy',

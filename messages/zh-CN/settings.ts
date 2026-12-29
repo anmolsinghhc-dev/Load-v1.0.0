@@ -97,6 +97,19 @@ export const settings = {
     distanceAuto: '自动（跟随重量单位）',
     kilometers: '公里（km）',
     miles: '英里（mi）',
+    timezone: 'IANA 时区',
+    timezoneDescription: '用于按本地日历日汇总打卡、营养和穿戴设备记录。',
+    timezoneInvalid: '请输入有效的 IANA 时区（例如 UTC、Asia/Shanghai、Asia/Kolkata）。',
+  },
+  wearables: {
+    title: '穿戴设备集成模式',
+    description: '配置睡眠、HRV、静息心率与活动数据同步到 Load 的方式。',
+    museTitle: 'Muse 编排模式（MCP）',
+    museDescription: '当前启用。外部 AI 编排通过已鉴权的 MCP 工具同步穿戴指标。',
+    activeBadge: '已启用',
+    directTitle: '直连同步（Google Health v4）',
+    directDescription: '仅预留接口。此版本尚未启用 OAuth 凭据与直接 HTTP 同步。',
+    provisionedBadge: '已预留（未启用）',
   },
   backup: {
     title: '数据管理',
@@ -171,7 +184,7 @@ export const settings = {
       description: '从 Apple 健康导入有氧训练：{hint}。先在此预览，再确认导入。',
       chooseFile: '选择 export.zip',
       privacy:
-        '无论导出文件有多大，都只在本设备上读取：发送到你的 GymCoach 服务器的只有训练摘要（类型、日期、时长、距离、心率）。力量训练会被跳过，训练历史中已有的训练不会重复导入。',
+        '无论导出文件有多大，都只在本设备上读取：发送到你的 Load 服务器的只有训练摘要（类型、日期、时长、距离、心率）。力量训练会被跳过，训练历史中已有的训练不会重复导入。',
       reading: '正在读取导出文件：{read} / {total} MB',
       sending: '正在发送第 {done} 批，共 {total} 批',
       waiting: '已达到导入频率上限，{seconds} 秒后继续',
@@ -195,7 +208,7 @@ export const settings = {
       description: '从 Strava 导入活动：{hint}。先在此预览，再确认导入。',
       chooseFile: '选择 Strava 存档',
       privacy:
-        '存档只在本设备上解压：发送到你的 GymCoach 服务器的只有活动文件（FIT、GPX、TCX），照片和其他内容都不会被读取。导入限制为每分钟 10 次请求，历史较长时需要一些时间，请保持此标签页打开。训练历史中已有的活动不会重复导入。',
+        '存档只在本设备上解压：发送到你的 Load 服务器的只有活动文件（FIT、GPX、TCX），照片和其他内容都不会被读取。导入限制为每分钟 10 次请求，历史较长时需要一些时间，请保持此标签页打开。训练历史中已有的活动不会重复导入。',
       checking: '正在检查存档：{read} / {total} MB，{count, plural, other {已检查 # 个活动}}',
       importing: '正在导入：{read} / {total} MB，{count, plural, other {已发送 # 个活动}}',
       waiting: '已达到导入频率上限，{seconds} 秒后继续',
@@ -209,7 +222,7 @@ export const settings = {
       byType: '{name}：{count}',
       duplicates: '{count, plural, other {# 个活动已在训练历史中，将被跳过}}',
       withoutFile: '{count, plural, other {# 个活动没有文件（在 Strava 中手动录入），将被跳过}}',
-      unsupported: '{count, plural, other {# 个文件的格式 GymCoach 无法读取，将被跳过}}',
+      unsupported: '{count, plural, other {# 个文件的格式 Load 无法读取，将被跳过}}',
       tooLarge: '{count, plural, other {# 个文件超过 5 MB，将被跳过}}',
       unreadableFiles: '{count, plural, other {# 个文件无法读取，将被跳过}}',
       skippedFiles: '将被跳过的文件',
@@ -218,7 +231,7 @@ export const settings = {
   },
   mcp: {
     title: 'ChatGPT 与 MCP',
-    description: '允许外部 AI 智能体连接你的 GymCoach 数据。连接令牌可以随时撤销。',
+    description: '允许外部 AI 智能体连接你的 Load 数据。连接令牌可以随时撤销。',
     keyName: '连接名称',
     create: '创建连接',
     created: 'MCP 连接已创建。',
@@ -246,6 +259,31 @@ export const settings = {
         name: '训练记录',
         description:
           '记录过去的训练及其动作和组数。已保存的训练不会被修改或删除。记录的组数会计入你的个人纪录、目标和教练建议。',
+      },
+      blueprintWrite: {
+        name: '目标与阶段蓝图',
+        description:
+          '创建目标和阶段、调整双时态阶段目标，并在阶段之间进行切换。',
+      },
+      nutritionWrite: {
+        name: '营养日志',
+        description:
+          '记录并更新每日热量、三大营养素、膳食纤维、饮水量和完整记录标记。',
+      },
+      recoveryWrite: {
+        name: '恢复与活动',
+        description:
+          '同步穿戴设备生物指标、主观状态评估、每日步数、有氧和日期上下文标签。',
+      },
+      measurementsWrite: {
+        name: '身体测量',
+        description:
+          '记录每日体重（同步至个人资料体重）、U.S. Navy 体脂围度及肌肉围度。',
+      },
+      metaWrite: {
+        name: '控制环规则治理',
+        description:
+          '更新元规则策略阈值，并通过补偿版本回退某类别中最近的一次调整。',
       },
     },
     readyTitle: 'ChatGPT 连接地址已就绪',

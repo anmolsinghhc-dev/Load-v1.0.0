@@ -99,6 +99,22 @@ export const settings = {
     distanceAuto: 'Automática (segue a unidade de peso)',
     kilometers: 'Quilômetros (km)',
     miles: 'Milhas (mi)',
+    timezone: 'Fuso horario IANA',
+    timezoneDescription:
+      'Agrupa check-ins, nutricao e dados wearable pelo dia do calendario local.',
+    timezoneInvalid: 'Informe um fuso IANA valido (ex. UTC, America/Sao_Paulo, Asia/Kolkata).',
+  },
+  wearables: {
+    title: 'Modo de integracao wearable',
+    description: 'Configura como sono, HRV, FC repouso e atividade entram no Load.',
+    museTitle: 'Orquestrado por Muse (MCP)',
+    museDescription:
+      'Modo ativo. A orquestracao externa sincroniza metricas via ferramentas MCP autenticadas.',
+    activeBadge: 'Ativo',
+    directTitle: 'Sincronizacao direta (Google Health v4)',
+    directDescription:
+      'Apenas interface preparada. OAuth e sincronizacao HTTP direta estao inativos.',
+    provisionedBadge: 'Preparado (inativo)',
   },
   backup: {
     title: 'Dados',
@@ -183,7 +199,7 @@ export const settings = {
         'Traga seus treinos de cardio do Apple Saúde: {hint}. Confira a prévia aqui e confirme.',
       chooseFile: 'Escolher export.zip',
       privacy:
-        'A exportação é lida neste dispositivo, seja qual for o tamanho: apenas os resumos dos treinos (tipo, data, duração, distância, frequência cardíaca) são enviados ao seu servidor GymCoach. Os treinos de força são ignorados, e os que já estão no seu histórico não são importados duas vezes.',
+        'A exportação é lida neste dispositivo, seja qual for o tamanho: apenas os resumos dos treinos (tipo, data, duração, distância, frequência cardíaca) são enviados ao seu servidor Load. Os treinos de força são ignorados, e os que já estão no seu histórico não são importados duas vezes.',
       reading: 'Lendo a exportação: {read} de {total} MB',
       sending: 'Enviando o lote {done} de {total}',
       waiting: 'Limite de importação atingido, continuando em {seconds} s',
@@ -218,7 +234,7 @@ export const settings = {
         'Traga suas atividades do Strava: {hint}. Confira a prévia aqui e depois confirme.',
       chooseFile: 'Escolher o arquivo do Strava',
       privacy:
-        'O arquivo é descompactado neste dispositivo: apenas os arquivos de atividade (FIT, GPX, TCX) são enviados ao seu servidor GymCoach; as fotos e todo o resto nunca são lidos. As importações são limitadas a 10 solicitações por minuto, então um histórico longo leva um tempo: mantenha esta aba aberta. As atividades que já estão no seu histórico não são importadas duas vezes.',
+        'O arquivo é descompactado neste dispositivo: apenas os arquivos de atividade (FIT, GPX, TCX) são enviados ao seu servidor Load; as fotos e todo o resto nunca são lidos. As importações são limitadas a 10 solicitações por minuto, então um histórico longo leva um tempo: mantenha esta aba aberta. As atividades que já estão no seu histórico não são importadas duas vezes.',
       checking:
         'Verificando o arquivo: {read} de {total} MB, {count, plural, one {# atividade verificada} other {# atividades verificadas}}',
       importing:
@@ -241,7 +257,7 @@ export const settings = {
       withoutFile:
         '{count, plural, one {# atividade sem arquivo (inserida à mão no Strava) será ignorada} other {# atividades sem arquivo (inseridas à mão no Strava) serão ignoradas}}',
       unsupported:
-        '{count, plural, one {# arquivo em um formato que o GymCoach não lê será ignorado} other {# arquivos em um formato que o GymCoach não lê serão ignorados}}',
+        '{count, plural, one {# arquivo em um formato que o Load não lê será ignorado} other {# arquivos em um formato que o Load não lê serão ignorados}}',
       tooLarge:
         '{count, plural, one {# arquivo com mais de 5 MB será ignorado} other {# arquivos com mais de 5 MB serão ignorados}}',
       unreadableFiles:
@@ -254,7 +270,7 @@ export const settings = {
   mcp: {
     title: 'ChatGPT e MCP',
     description:
-      'Conecte um agente de IA externo aos seus dados do GymCoach. Os tokens podem ser revogados a qualquer momento.',
+      'Conecte um agente de IA externo aos seus dados do Load. Os tokens podem ser revogados a qualquer momento.',
     keyName: 'Nome da conexão',
     create: 'Criar conexão',
     created: 'Conexão MCP criada.',
@@ -282,6 +298,31 @@ export const settings = {
         name: 'Histórico de treinos',
         description:
           'Registrar treinos passados com seus exercícios e séries. Sessões salvas nunca são alteradas nem excluídas. As séries registradas contam para seus recordes, metas e conselhos do coach.',
+      },
+      blueprintWrite: {
+        name: 'Metas e plano de fases',
+        description:
+          'Criar metas e fases, ajustar alvos de fase e fazer a transição entre fases.',
+      },
+      nutritionWrite: {
+        name: 'Registros de nutrição',
+        description:
+          'Registrar e atualizar calorias, macros, fibra, água e marcações de dia completo.',
+      },
+      recoveryWrite: {
+        name: 'Recuperação e atividade',
+        description:
+          'Sincronizar biometria, check-ins subjetivos, passos, cardio e etiquetas de contexto do dia.',
+      },
+      measurementsWrite: {
+        name: 'Medidas corporais',
+        description:
+          'Registrar pesagens diárias, medidas U.S. Navy e circunferências musculares.',
+      },
+      metaWrite: {
+        name: 'Governança do ciclo',
+        description:
+          'Atualizar limites de meta-regras e reverter por compensação o último ajuste de uma categoria.',
       },
     },
     readyTitle: 'A URL do conector do ChatGPT está pronta',

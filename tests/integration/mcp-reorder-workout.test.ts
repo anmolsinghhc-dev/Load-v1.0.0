@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db';
-import { createGymCoachMcpServer } from '@/lib/mcp/server';
+import { createLoadMcpServer } from '@/lib/mcp/server';
 import { MCP_LEGACY_WRITE_SCOPES } from '@/lib/mcp/scopes';
 
 // reorder_workout_exercises (issue #602): the MCP twin of
@@ -12,7 +12,7 @@ import { MCP_LEGACY_WRITE_SCOPES } from '@/lib/mcp/scopes';
 // position, and is scoped to the token's user and write access like the other
 // program write tools.
 
-const openServers: Array<ReturnType<typeof createGymCoachMcpServer>> = [];
+const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
 
 afterEach(async () => {
@@ -21,7 +21,7 @@ afterEach(async () => {
 });
 
 async function connect(userId: string, canWrite = true) {
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal: {
       tokenId: `token-${userId}`,
       userId,

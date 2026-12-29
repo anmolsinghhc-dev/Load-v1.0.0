@@ -1,5 +1,5 @@
 /**
- * Demo seed for GymCoach (open-source edition).
+ * Demo seed for Load (open-source edition).
  *
  * Loads a neutral dataset to help you explore the application:
  * - A demo account (email/password configurable via .env)
@@ -16,6 +16,7 @@ import { PrismaClient, Sex, TrainingGoal } from '@/prisma/generated/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcrypt';
 import { seedExerciseCatalog } from '../lib/exercise-catalog';
+import { seedDefaultMuscleCredits } from '../lib/control-loop/muscle-credits';
 
 // Prisma 7 requires a driver adapter to connect (the Rust engine was removed).
 const prisma = new PrismaClient({
@@ -54,7 +55,8 @@ async function main() {
   // 2. EXERCISE CATALOG (shared with the registration flow)
   // ============================================================
   const exerciseMap = await seedExerciseCatalog(prisma, user.id);
-  console.log(`Seed: ${exerciseMap.size} exercises`);
+  const creditCount = await seedDefaultMuscleCredits(prisma, user.id);
+  console.log(`Seed: ${exerciseMap.size} exercises, ${creditCount} muscle credits`);
 
   // ============================================================
   // 3. DEMO PROGRAM

@@ -1,7 +1,7 @@
-# Self-hosting GymCoach
+# Self-hosting Load
 
 The README gets you to a running container in one minute. This guide covers what
-comes after: putting GymCoach behind a reverse proxy with HTTPS, backing up the
+comes after: putting Load behind a reverse proxy with HTTPS, backing up the
 two volumes, upgrading without losing data, and choosing a model for the AI
 coach. [docs/faq.md](faq.md) answers the questions that come up most often.
 
@@ -84,7 +84,7 @@ published another one. Two settings belong in `.env` once a domain points at the
 instance:
 
 ```bash
-# Public HTTPS origin, used when GymCoach builds ChatGPT connector URLs.
+# Public HTTPS origin, used when Load builds ChatGPT connector URLs.
 MCP_PUBLIC_URL=https://gym.example.com
 # Optional: exact-match allowlists for the MCP endpoint (issue #287).
 # Setting either one enables DNS rebinding protection on the MCP transport.
@@ -272,21 +272,21 @@ that the ChatGPT connector requires a public HTTPS URL regardless
 
 Two Docker volumes hold everything the container writes: `postgres-data`
 (database) and `uploads` (progress photos). Compose prefixes both with the
-project name, which defaults to the directory name, so from `~/gymcoach` they
+project name, which defaults to the directory name, so from `~/load` they
 are `gymcoach_postgres-data` and `gymcoach_uploads`. Check with
 `docker volume ls` if the directory was named differently.
 
 A backup is three things: the database dump, the uploads archive, and `.env`.
 
 ```bash
-cd ~/gymcoach
+cd ~/load
 umask 077          # dumps and env.bak stay readable by this user only
 day=$(date +%F)
 mkdir -p "backups/$day"
 
 # 1. Database
 docker compose exec -T db pg_dump -U gymcoach -d gymcoach \
-  --clean --if-exists > "backups/$day/gymcoach.sql"
+  --clean --if-exists > "backups/$day/load.sql"
 
 # 2. Progress photos (the volume is <project>_uploads). Reuse the pinned
 #    Postgres image instead of a floating `alpine` tag.
@@ -316,7 +316,7 @@ the instance.
 Stop the app first so nothing writes while the database is being replaced:
 
 ```bash
-cd ~/gymcoach
+cd ~/load
 day=2026-10-22   # the folder you want to restore
 
 docker compose down
@@ -329,7 +329,7 @@ docker compose up -d --wait db
 docker compose exec -T db psql -U gymcoach -d gymcoach \
   -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
 docker compose exec -T db psql -U gymcoach -d gymcoach -v ON_ERROR_STOP=1 \
-  < "backups/$day/gymcoach.sql"
+  < "backups/$day/load.sql"
 
 # Walk the photos back into the volume. Emptying it first drops photos added
 # after the backup, so the volume matches the restored database.
@@ -352,7 +352,7 @@ Install Docker, create the directory, and put `docker-compose.yml` and the
 backup folder in it. Then:
 
 ```bash
-cd ~/gymcoach
+cd ~/load
 day=2026-10-22
 
 cp "backups/$day/env.bak" .env
@@ -367,7 +367,7 @@ docker compose up -d --wait db
 docker compose exec -T db psql -U gymcoach -d gymcoach \
   -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
 docker compose exec -T db psql -U gymcoach -d gymcoach -v ON_ERROR_STOP=1 \
-  < "backups/$day/gymcoach.sql"
+  < "backups/$day/load.sql"
 
 docker run --rm \
   -v "gymcoach_uploads:/data" \
@@ -394,7 +394,7 @@ replicas start together and one job applies the migrations. Take a backup
 first: a failed upgrade is the one time you want the dump from five minutes ago.
 
 ```bash
-cd ~/gymcoach
+cd ~/load
 
 # Back up first, with the recipe above, then:
 docker compose pull
@@ -417,7 +417,7 @@ to pin for a deployment you do not want to move under you:
 
 ```yaml
 # docker-compose.yml, app service
-image: ghcr.io/gymcoach-app/gymcoach:sha-2b1f4c8
+image: ghcr.io/load-app/gymcoach:sha-2b1f4c8
 ```
 
 To roll back, restore the previous tag and run `docker compose up -d`. Database
@@ -426,18 +426,18 @@ older image will not work against that schema. In that case restore the
 pre-upgrade backup instead of rolling the tag back.
 
 If the instance still uses the pre-2026-10-05 image name
-(`ghcr.io/julien-au/gymcoach`), see
+(`ghcr.io/julien-au/load`), see
 [Pulling the prebuilt image](../README.md#pulling-the-prebuilt-image): those
 images no longer receive updates.
 
 ## Choose a model for the AI coach
 
-Without a key GymCoach is a plain tracker: the coach, the chat and program
+Without a key Load is a plain tracker: the coach, the chat and program
 generation say that no provider is configured. With a key, four surfaces call
 the model: the weekly debrief, the chat (streamed, up to 4096 output tokens per
 reply), program generation, and the free-text set parser that turns a typed line
 into a structured strength or cardio set. Your provider bills those calls at its
-own per-token prices, and GymCoach has no built-in spend cap, so watch the
+own per-token prices, and Load has no built-in spend cap, so watch the
 provider's usage dashboard for the first week.
 
 Set one provider in `.env`:
@@ -500,7 +500,7 @@ context depends on its version and on your hardware and can be as low as a few
 thousand tokens, and a prompt that does not fit is cut without an error: the
 coach then answers from a truncated prompt. Raise it on the Ollama server, for
 example with `OLLAMA_CONTEXT_LENGTH=16384` in the environment of `ollama
-serve` (or a Modelfile with `PARAMETER num_ctx 16384`); GymCoach does not
+serve` (or a Modelfile with `PARAMETER num_ctx 16384`); Load does not
 send a context size with its requests. The variable name and the defaults are
 Ollama's and may change, so check the
 [Ollama FAQ](https://docs.ollama.com/faq) for your version. The same rule
@@ -608,7 +608,7 @@ Practical cost levers, cheapest first:
 The fastest checks on the host:
 
 ```bash
-cd ~/gymcoach
+cd ~/load
 docker compose ps                    # both services up and healthy
 docker compose logs --tail=100 app   # app errors, migration failures
 curl -sS -w ' %{http_code}\n' http://127.0.0.1:3000/api/health

@@ -2,7 +2,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { authenticateMcpRequest } from '@/lib/mcp/auth';
 import { corsHeadersFor, mcpCorsPolicyFromEnv } from '@/lib/mcp/cors';
 import { MCP_MAX_BODY_BYTES, readMcpBody } from '@/lib/mcp/limits';
-import { createGymCoachMcpServer } from '@/lib/mcp/server';
+import { createLoadMcpServer } from '@/lib/mcp/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -74,7 +74,7 @@ async function handle(req: Request): Promise<Response> {
         }
       : {}),
   });
-  const server = createGymCoachMcpServer({
+  const server = createLoadMcpServer({
     principal,
     baseUrl: new URL(req.url).origin,
   });

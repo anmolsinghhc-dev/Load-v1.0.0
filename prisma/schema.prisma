@@ -1,4 +1,4 @@
-// GymCoach - Database schema
+// Load - Database schema
 // Single-user, weightlifting tracking and Claude AI coach.
 
 generator client {
@@ -52,6 +52,11 @@ model User {
   // Target bodyweight in kg (issue #398), drawn as a goal line on the
   // bodyweight chart. Null = no goal (backward-safe additive column).
   bodyweightGoalKg  Float?
+  // Control-loop calendar timezone (IANA name, e.g. "Asia/Kolkata"). Used by
+  // lib/control-loop/dates.ts for LocalDate bucketing; lib/stats.ts stays UTC.
+  timezone            String              @default("UTC")
+  // Wearable ingestion mode for the control-loop extension.
+  wearableIngestMode  WearableIngestMode  @default(MUSE_ORCHESTRATED)
   createdAt         DateTime           @default(now())
   programs          Program[]
   sessions          Session[]
@@ -67,6 +72,19 @@ model User {
   mcpAccessTokens   McpAccessToken[]
   mcpBackfillAudits McpHistoricalEquipmentBackfillAudit[]
   mcpWriteAudits    McpWriteAudit[]
+  goals                  Goal[]
+  phases                 Phase[]
+  phaseTargets           PhaseTarget[]
+  nutritionLogs          NutritionLog[]
+  biometricRecoveryLogs  BiometricRecoveryLog[]
+  subjectiveCheckIns     SubjectiveCheckIn[]
+  dailyActivityLogs      DailyActivityLog[]
+  dayContextTags         DayContextTag[]
+  periodRollups          PeriodRollup[]
+  metaRulePolicies       MetaRulePolicy[]
+  adjustmentLedger       AdjustmentLedger[]
+  mcpCommitReceipts      McpCommitReceipt[]
+  wearableConnections    WearableConnection[]
   activeGymId      String?
   activeGym         Gym?               @relation("ActiveGym", fields: [activeGymId], references: [id], onDelete: SetNull)
 }
@@ -237,6 +255,7 @@ model Exercise {
   goals             ExerciseGoal[]
   gymConfigs        GymExerciseConfig[]
   gymEquipmentLinks GymEquipmentExercise[]
+  muscleCredits     ExerciseMuscleCredit[]
 
   @@unique([userId, name])
 }
@@ -302,6 +321,7 @@ model Program {
   kind        ProgramKind @default(STANDARD)
   workouts    Workout[]
   sessions    Session[]
+  linkedPhases Phase[]
 }
 
 enum ProgramKind {
@@ -655,15 +675,21 @@ model VolumeTarget {
 // updates User.bodyweight; deleting the newest entry re-syncs it to the new
 // newest one (or leaves the profile value alone when no entries remain).
 model BodyweightEntry {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String     @id @default(cuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   // Stored in kg like every weight in the schema; converted at the edges.
-  weightKg   Float
-  measuredAt DateTime @default(now())
-  note       String?
+  weightKg        Float
+  measuredAt      DateTime   @default(now())
+  note            String?
+  // Control-loop additive fields: nullable/defaulted so existing rows remain valid.
+  localDate       DateTime?  @db.Date
+  fasted          Boolean    @default(true)
+  scaleBodyFatPct Float?
+  source          DataSource @default(MANUAL_UI)
 
   @@index([userId, measuredAt])
+  @@index([userId, localDate])
 }
 
 // Tape-measure body measurements (issue #202, additive): the recomp/hypertrophy
@@ -671,16 +697,22 @@ model BodyweightEntry {
 // from the display unit. One row per (site, time) measurement; nothing else in
 // the app reads it, so the table is fully additive.
 model BodyMeasurement {
-  id         String              @id @default(cuid())
-  userId     String
-  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  site       BodyMeasurementSite
+  id               String              @id @default(cuid())
+  userId           String
+  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  site             BodyMeasurementSite
   // Stored in centimeters; the client converts from cm/inches at the edge.
-  valueCm    Float
-  measuredAt DateTime            @default(now())
-  note       String?
+  valueCm          Float
+  measuredAt       DateTime            @default(now())
+  note             String?
+  // Control-loop additive fields: nullable/defaulted so existing rows remain valid.
+  localDate        DateTime?           @db.Date
+  measurementState MeasurementState?
+  waistKind        WaistKind?
+  source           DataSource          @default(MANUAL_UI)
 
   @@index([userId, site, measuredAt])
+  @@index([userId, localDate, measurementState])
 }
 
 enum BodyMeasurementSite {
@@ -752,4 +784,458 @@ model ReadinessCheckin {
   createdAt    DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+// ===========================================================================
+// Control-Loop Physique & Hypertrophy Extension (v3.0, purely additive)
+// ===========================================================================
+// Raw SQL constraints maintained in prisma/migrations/*_add_control_loop/migration.sql
+// (Prisma schema does not natively model EXCLUDE USING gist, CHECK, or partial
+// unique indexes - never let a future migrate dev drop them):
+//   - CREATE EXTENSION IF NOT EXISTS btree_gist;
+//   - CHECK Phase_valid_planned_dates ("plannedEndDate" >= "startDate")
+//   - CHECK Phase_valid_actual_dates ("actualEndDate" IS NULL OR "actualEndDate" >= "startDate")
+//   - CHECK PhaseTarget_valid_interval ("effectiveTo" IS NULL OR "effectiveTo" > "effectiveFrom")
+//   - CHECK ExerciseMuscleCredit_valid_factor ("creditFactor" > 0 AND "creditFactor" <= 1.0)
+//   - UNIQUE INDEX Goal_one_active_per_user ON "Goal" ("userId") WHERE "status" = 'ACTIVE'
+//   - UNIQUE INDEX Phase_one_active_per_user ON "Phase" ("userId") WHERE "status" = 'ACTIVE'
+//   - EXCLUDE Phase_no_overlapping_dates (ACTIVE / COMPLETED phases per user)
+//   - EXCLUDE PhaseTarget_no_overlapping_intervals (non-superseded targets per phase)
+
+enum WearableIngestMode {
+  MUSE_ORCHESTRATED
+  DIRECT_PROVIDER_SYNC
+}
+
+enum DataSource {
+  MUSE_MCP
+  DIRECT_GOOGLE_HEALTH
+  MANUAL_UI
+  IMPORT_FILE
+}
+
+enum GoalType {
+  CUT
+  LEAN_BULK
+  RECOMP
+  STRENGTH
+  HYBRID
+  MAINTENANCE
+}
+
+enum GoalStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum PhaseType {
+  CUT
+  MAINTENANCE
+  LEAN_BULK
+  RECOMP
+  DELOAD
+  PEAK
+  TRANSITION
+}
+
+enum PhaseStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+  ABORTED
+}
+
+enum DayContextType {
+  ILLNESS
+  TRAVEL
+  DELOAD
+  INJURY
+  REFEED
+  ANOMALY
+}
+
+enum MeasurementState {
+  COLD_RELAXED
+  COLD_FLEXED
+  PUMPED_FLEXED
+}
+
+enum WaistKind {
+  NAVEL
+  NARROWEST
+}
+
+enum RollupCadence {
+  WEEKLY
+  BIWEEKLY
+  PHASE_SUMMARY
+}
+
+enum InlineStatus {
+  INSUFFICIENT_DATA
+  UNDER_RECOVERED
+  COMPLIANCE_GAP
+  OFF_TRACK
+  PHASE_STALLED
+  DRIFTING
+  ON_TRACK
+}
+
+enum AdjustmentCategory {
+  NUTRITION_TARGET
+  TRAINING_VOLUME
+  TRAINING_PROGRAM
+  CARDIO_STEPS
+  RECOVERY_INTERVENTION
+  DELOAD_TRIGGER
+  PHASE_TRANSITION
+  META_POLICY_UPDATE
+}
+
+enum AdjustmentStatus {
+  COMMITTED
+  REVERTED
+}
+
+enum WearableProvider {
+  GOOGLE_HEALTH_V4
+}
+
+enum ConnectionStatus {
+  DISCONNECTED
+  CONNECTED
+  TOKEN_EXPIRED
+  ERROR
+}
+
+// Secondary muscle credit sidecar using the native MuscleGroup enum.
+// DB CHECK enforces creditFactor > 0 AND creditFactor <= 1.0.
+model ExerciseMuscleCredit {
+  id           String      @id @default(cuid())
+  exerciseId   String
+  muscleGroup  MuscleGroup
+  creditFactor Float
+  createdAt    DateTime    @default(now())
+
+  exercise     Exercise    @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@unique([exerciseId, muscleGroup])
+  @@index([muscleGroup])
+}
+
+model Goal {
+  id                  String     @id @default(cuid())
+  userId              String
+  name                String
+  goalType            GoalType
+  description         String?
+  startDate           DateTime   @db.Date
+  targetEndDate       DateTime?  @db.Date
+  startWeightKg       Float?
+  targetWeightKg      Float?
+  startBfPct          Float?
+  targetBfPct         Float?
+  priorityMusclesJson Json?      // { schemaVersion: 1, muscles: MuscleGroup[] }
+  status              GoalStatus @default(ACTIVE)
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phases Phase[]
+
+  @@index([userId, status])
+}
+
+model Phase {
+  id               String      @id @default(cuid())
+  userId           String
+  goalId           String
+  name             String
+  phaseType        PhaseType
+  sequenceOrder    Int
+  startDate        DateTime    @db.Date
+  plannedEndDate   DateTime    @db.Date
+  actualEndDate    DateTime?   @db.Date
+  linkedProgramId  String?
+  exitCriteriaJson Json        // { schemaVersion: 1, criteria: ExitCriterion[] }
+  notes            String?
+  status           PhaseStatus @default(PLANNED)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal          Goal               @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  linkedProgram Program?           @relation(fields: [linkedProgramId], references: [id], onDelete: SetNull)
+  targets       PhaseTarget[]
+  rollups       PeriodRollup[]
+  adjustments   AdjustmentLedger[]
+
+  @@unique([goalId, sequenceOrder])
+  @@index([userId, status])
+  @@index([userId, startDate, plannedEndDate])
+}
+
+model PhaseTarget {
+  id                        String     @id @default(cuid())
+  userId                    String
+  phaseId                   String
+  version                   Int        @default(1)
+  effectiveFrom             DateTime   @db.Date
+  effectiveTo               DateTime?  @db.Date // Exclusive upper bound [effectiveFrom, effectiveTo); null = infinity
+  supersededAt              DateTime?  // Non-null if voided by a same-day revision
+
+  // Pillar 1: Nutrition Targets
+  dailyKcalTarget           Int
+  proteinTargetG            Int
+  carbsTargetG              Int
+  fatTargetG                Int
+  fiberTargetG              Int?
+  kcalTolerancePct          Float      @default(5.0)
+  proteinFloorPct           Float      @default(92.0)
+  weeklyKcalBudget          Int?
+
+  // Pillar 2: Training & Conditioning Targets
+  weeklySessionsTarget      Int
+  muscleVolumeTargetsJson   Json       // { schemaVersion: 1, targets: Partial<Record<MuscleGroup, { targetSets: number, minMev?: number, maxMrv?: number }>> }
+  muscleFreqTargetsJson     Json?      // { schemaVersion: 1, targets: Partial<Record<MuscleGroup, number>> }
+  dailyStepsTarget          Int
+  weeklyCardioMinsTarget    Int        @default(0)
+
+  // Pillar 3: Recovery Targets (optional per-phase overrides; fall back to MetaRulePolicy.rulesJson)
+  minSleepHours             Float?
+  targetSleepHours          Float?
+  hrvFloorPctOfBaseline     Float?
+  rhrMaxDeltaAboveBaseline  Float?
+
+  // Expected Body Response
+  targetWeeklyWeightDeltaKg Float
+  weightDeltaToleranceKg    Float      @default(0.15)
+  targetWeeklyBfDeltaPct    Float?
+
+  changeReason              String?
+  createdBySource           DataSource @default(MUSE_MCP)
+  createdAt                 DateTime   @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phase Phase @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+
+  @@unique([phaseId, version])
+  @@index([userId, phaseId, effectiveFrom, effectiveTo])
+}
+
+model NutritionLog {
+  id              String     @id @default(cuid())
+  userId          String
+  date            DateTime   @db.Date
+  calories        Int
+  proteinG        Float
+  carbsG          Float
+  fatG            Float
+  fiberG          Float?
+  waterMl         Int?
+  mealCount       Int?
+  isCompleteDay   Boolean    @default(true)
+  notes           String?
+  source          DataSource @default(MUSE_MCP)
+  lastPayloadHash String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model BiometricRecoveryLog {
+  id                 String     @id @default(cuid())
+  userId             String
+  date               DateTime   @db.Date // Wake-up date in User.timezone
+  sleepDurationMins  Int?
+  timeInBedMins      Int?
+  sleepEfficiencyPct Float?
+  deepSleepMins      Int?
+  remSleepMins       Int?
+  lightSleepMins     Int?
+  awakeMins          Int?
+  sleepStartAt       DateTime?
+  sleepEndAt         DateTime?
+  hrvRmssdMs         Float?
+  restingHrBpm       Float?
+  respiratoryRate    Float?
+  spo2Pct            Float?
+  skinTempDeltaC     Float?
+  readinessScore     Float?     // 0-100 if provided by wearable
+  manualLockedFields String[]   @default([])
+  source             DataSource @default(MUSE_MCP)
+  lastPayloadHash    String?
+  syncedAt           DateTime   @default(now())
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model SubjectiveCheckIn {
+  id             String     @id @default(cuid())
+  userId         String
+  date           DateTime   @db.Date
+  energyScore    Int?       // 1..5
+  sorenessScore  Int?       // 1..5 (5 = severely sore)
+  stressScore    Int?       // 1..5 (5 = high stress)
+  sleepQuality   Int?       // 1..5 (optional subjective sleep quality; used if mirroring to ReadinessCheckin)
+  jointPainNotes String?
+  notes          String?
+  source         DataSource @default(MUSE_MCP)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model DailyActivityLog {
+  id                   String     @id @default(cuid())
+  userId               String
+  date                 DateTime   @db.Date
+  steps                Int?
+  distanceM            Int?
+  activeCalories       Int?
+  totalCaloriesBurned  Int?       // Wearable estimate (reference only)
+  zone2Mins            Int?
+  hiitMins             Int?
+  moderateActiveMins   Int?
+  vigorousActiveMins   Int?
+  wearableWorkoutsJson Json?      // { schemaVersion: 1, workouts: [{ externalId, type, startAt?, endAt?, durationMins }] }
+  manualLockedFields   String[]   @default([])
+  source               DataSource @default(MUSE_MCP)
+  lastPayloadHash      String?
+  syncedAt             DateTime   @default(now())
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model DayContextTag {
+  id                  String         @id @default(cuid())
+  userId              String
+  date                DateTime       @db.Date
+  tag                 DayContextType
+  excludeFromTdee     Boolean        @default(true)
+  excludeFromBaseline Boolean        @default(true)
+  notes               String?
+  source              DataSource     @default(MUSE_MCP)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date, tag])
+  @@index([userId, date])
+}
+
+model PeriodRollup {
+  id             String        @id @default(cuid())
+  userId         String
+  phaseId        String?
+  cadence        RollupCadence
+  windowStart    DateTime      @db.Date
+  windowEnd      DateTime      @db.Date
+  inlineStatus   InlineStatus
+  phaseExitReady Boolean       @default(false)
+  flagsJson      Json          // { schemaVersion: 1, flags: string[] }
+  metricsJson    Json          // { schemaVersion: 1, snapshot: InlineAuditSnapshot }
+  computedAt     DateTime      @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phase Phase? @relation(fields: [phaseId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, cadence, windowStart, windowEnd])
+  @@index([userId, phaseId, windowEnd])
+}
+
+model MetaRulePolicy {
+  id             String   @id @default(cuid())
+  userId         String
+  version        Int      @default(1)
+  name           String
+  isActive       Boolean  @default(true)
+  rulesJson      Json     // { schemaVersion: 1, ...MetaPolicyRules }
+  systemGuidance String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, version])
+  @@index([userId, isActive])
+}
+
+model AdjustmentLedger {
+  id                     String             @id @default(cuid())
+  userId                 String
+  phaseId                String?
+  correlationId          String?            // Groups multi-pillar mutations for traceability
+  category               AdjustmentCategory
+  status                 AdjustmentStatus   @default(COMMITTED)
+  triggerAuditSnapshotId String?
+  summary                String
+  rationale              String
+  beforeStateJson        Json               // { schemaVersion: 1, state: unknown }
+  afterStateJson         Json               // { schemaVersion: 1, state: unknown }
+  diffJson               Json               // { schemaVersion: 1, diff: unknown }
+  revertedById           String?            // Points to compensating AdjustmentLedger.id
+  createdBySource        DataSource         @default(MUSE_MCP)
+  mcpTokenId             String?            // Scalar reference to McpAccessToken.id (outlives revoked token)
+  createdAt              DateTime           @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phase Phase? @relation(fields: [phaseId], references: [id], onDelete: SetNull)
+
+  @@index([userId, phaseId, createdAt])
+  @@index([userId, correlationId])
+}
+
+model McpCommitReceipt {
+  id               String   @id @default(cuid())
+  userId           String
+  previewTokenHash String   // SHA-256 of previewToken
+  toolName         String
+  resultJson       Json     // Cached commit response returned on HTTP retry
+  expiresAt        DateTime // 24h TTL
+  createdAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, previewTokenHash])
+  @@index([expiresAt])
+}
+
+model WearableConnection {
+  id                String           @id @default(cuid())
+  userId            String
+  provider          WearableProvider
+  status            ConnectionStatus @default(DISCONNECTED)
+  scopesJson        Json?            // { schemaVersion: 1, scopes: string[] }
+  lastSyncedDate    DateTime?        @db.Date
+  lastSyncAttemptAt DateTime?
+  lastSyncSuccessAt DateTime?
+  lastError         String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
 }

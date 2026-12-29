@@ -9,7 +9,7 @@ on a fix as quickly as we reasonably can.
 
 ## Scope and notes
 
-GymCoach is self-hosted. Operators are responsible for:
+Load is self-hosted. Operators are responsible for:
 
 - Setting a strong, unique `JWT_SECRET` (at least 32 characters).
 - Keeping their LLM provider API key (`ANTHROPIC_API_KEY`,

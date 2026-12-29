@@ -11,7 +11,7 @@ import {
   MCP_WRITE_RATE_LIMIT,
 } from '@/lib/mcp/limits';
 import { resetRateLimits } from '@/lib/rate-limit';
-import { createGymCoachMcpServer, GYMCOACH_MCP_PREVIEW_TOOLS } from './server';
+import { createLoadMcpServer, GYMCOACH_MCP_PREVIEW_TOOLS } from './server';
 import { MCP_LEGACY_WRITE_SCOPES, MCP_SCOPES } from '@/lib/mcp/scopes';
 
 beforeEach(() => resetRateLimits());
@@ -24,7 +24,7 @@ interface RegisteredTool {
   handler: (args: unknown, extra: unknown) => Promise<unknown>;
 }
 
-function registeredTools(server: ReturnType<typeof createGymCoachMcpServer>) {
+function registeredTools(server: ReturnType<typeof createLoadMcpServer>) {
   return (server as unknown as { _registeredTools: Record<string, RegisteredTool> })
     ._registeredTools;
 }
@@ -34,7 +34,7 @@ function registeredTools(server: ReturnType<typeof createGymCoachMcpServer>) {
 describe('MCP write limit coverage', () => {
   it('refuses every write tool once the token has spent its write budget', async () => {
     const tokenId = 'token-write-limit-coverage';
-    const server = createGymCoachMcpServer({
+    const server = createLoadMcpServer({
       principal: { tokenId, userId: 'user-1', scopes: MCP_SCOPES },
       baseUrl: 'https://gymcoach.example',
     });
@@ -46,7 +46,9 @@ describe('MCP write limit coverage', () => {
     expect(writeTools.map(([name]) => name)).toContain('set_gym_equipment_image');
     expect(writeTools.map(([name]) => name)).toContain('reorder_workout_exercises');
     expect(writeTools.map(([name]) => name)).toContain('log_session');
-    expect(writeTools.length).toBe(15);
+    expect(writeTools.map(([name]) => name)).toContain('create_goal_with_phases');
+    expect(writeTools.map(([name]) => name)).toContain('mutate_meta_governance');
+    expect(writeTools.length).toBe(23);
 
     for (const [name, tool] of writeTools) {
       await expect(tool.handler({}, {}), name).rejects.toThrow(/Too many write calls/);
@@ -57,7 +59,7 @@ describe('MCP write limit coverage', () => {
   // spends its own, tighter budget; the other write tools never touch it.
   it('refuses log_session once its own budget is spent, leaving the shared write budget', async () => {
     const tokenId = 'token-log-session-limit';
-    const server = createGymCoachMcpServer({
+    const server = createLoadMcpServer({
       principal: { tokenId, userId: 'user-1', scopes: MCP_SCOPES },
       baseUrl: 'https://gymcoach.example',
     });
@@ -77,7 +79,7 @@ describe('MCP write limit coverage', () => {
   // Issue #636: the log_session day budget also holds per account, across
   // every token of the user.
   it('refuses log_session once the account day budget is spent, from any token', async () => {
-    const server = createGymCoachMcpServer({
+    const server = createLoadMcpServer({
       principal: {
         tokenId: 'token-log-session-user-limit',
         userId: 'user-day',
@@ -90,12 +92,12 @@ describe('MCP write limit coverage', () => {
     }
     const tools = registeredTools(server);
     await expect(tools.log_session!.handler({}, {})).rejects.toThrow(
-      /Too many log_session calls for this GymCoach account/,
+      /Too many log_session calls for this Load account/,
     );
   });
 
   it('marks every tool with an explicit readOnlyHint, so none escapes the filter above', () => {
-    const server = createGymCoachMcpServer({
+    const server = createLoadMcpServer({
       principal: { tokenId: 'token-hints', userId: 'user-1', scopes: MCP_LEGACY_WRITE_SCOPES },
       baseUrl: 'https://gymcoach.example',
     });
@@ -110,7 +112,7 @@ describe('MCP write limit coverage', () => {
 describe('MCP dry-run limit', () => {
   it('refuses every previewable tool once the token has spent its dry-run budget, leaving the write budget whole', async () => {
     const tokenId = 'token-dry-run-limit';
-    const server = createGymCoachMcpServer({
+    const server = createLoadMcpServer({
       principal: { tokenId, userId: 'user-1', scopes: MCP_SCOPES },
       baseUrl: 'https://gymcoach.example',
     });
@@ -131,7 +133,7 @@ describe('MCP dry-run limit', () => {
 
   it('refuses a dry run without the scope of the write, before spending the dry-run budget', async () => {
     const tokenId = 'token-dry-run-scope';
-    const server = createGymCoachMcpServer({
+    const server = createLoadMcpServer({
       principal: { tokenId, userId: 'user-1', scopes: [] },
       baseUrl: 'https://gymcoach.example',
     });

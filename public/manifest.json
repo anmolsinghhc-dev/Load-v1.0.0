@@ -1,6 +1,6 @@
 {
-  "name": "GymCoach",
-  "short_name": "GymCoach",
+  "name": "Load",
+  "short_name": "Load",
   "description": "Strength training tracker and personal AI coach.",
   "start_url": "/",
   "scope": "/",
