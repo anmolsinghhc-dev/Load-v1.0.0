@@ -37,7 +37,7 @@ test('control-loop full flow: profile, blueprint, daily/weekly/bi-weekly check-i
 
   const sexTrigger = page.locator('label:has-text("Sex")').locator('..').getByRole('combobox');
   await sexTrigger.click();
-  await page.getByRole('option', { name: 'Male' }).click();
+  await page.getByRole('option', { name: 'Male', exact: true }).click();
 
   await page.getByRole('button', { name: 'Save' }).first().click();
   await expect(page.getByText('Profile updated.')).toBeVisible();

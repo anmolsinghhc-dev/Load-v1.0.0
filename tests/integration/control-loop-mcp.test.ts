@@ -8,7 +8,7 @@ import { resetCommitReceiptSweepThrottle } from '@/lib/mcp/control-loop-tools';
 import { resetMcpWriteAuditThrottles } from '@/lib/mcp/write-audit';
 import { resetRateLimits } from '@/lib/rate-limit';
 import { STARTER_META_POLICY_RULES } from '@/lib/schemas/control-loop';
-import { localDateToUtcDate } from '@/lib/control-loop/dates';
+import { localDateToUtcDate, userLocalToday } from '@/lib/control-loop/dates';
 
 const openServers: Array<ReturnType<typeof createLoadMcpServer>> = [];
 const openClients: Client[] = [];
@@ -269,11 +269,17 @@ describe('control-loop MCP tools & governance', () => {
     });
     expect(revCommit.isError, textOf(revCommit)).toBeFalsy();
 
-    // Re-previewing identical values after revert MUST produce a fresh previewToken
+    // Re-previewing after revert MUST produce a fresh previewToken.
+    // revert_adjustment anchors the compensating target at max(today, current.effectiveFrom),
+    // so re-apply on or after that date to avoid hitting the backdate guard.
+    const todayStr = userLocalToday('UTC');
+    const reapplyEffectiveFrom =
+      todayStr > adjArgs.effectiveFrom ? todayStr : adjArgs.effectiveFrom;
     const adjDry2 = await allClient.callTool({
       name: 'propose_or_commit_target_adjustment',
-      arguments: { ...adjArgs, dryRun: true },
+      arguments: { ...adjArgs, effectiveFrom: reapplyEffectiveFrom, dryRun: true },
     });
+    expect(adjDry2.isError, textOf(adjDry2)).toBeFalsy();
     const adjToken2 = (adjDry2.structuredContent as { previewToken: string }).previewToken;
     expect(adjToken2).not.toBe(adjToken1);
 

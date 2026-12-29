@@ -405,7 +405,11 @@ describe('MCP token scopes', () => {
       expect(saved.gyms[0]?.dumbbellWeights).toEqual(
         granted === 'equipment:write' ? [99] : [10, 20],
       );
-      expect(saved.bodyweight).toBe(granted === 'profile:write' ? 81 : 75);
+      // update_user_properties sets bodyweight to 81; log_measurements logs a
+      // 76 kg weigh-in which syncs User.bodyweight via mutateBodyweightHistory().
+      expect(saved.bodyweight).toBe(
+        granted === 'profile:write' ? 81 : granted === 'measurements:write' ? 76 : 75,
+      );
       // The seed holds one session; log_session adds one.
       expect(await db.session.count({ where: { userId: user.id } })).toBe(
         granted === 'sessions:write' ? 2 : 1,

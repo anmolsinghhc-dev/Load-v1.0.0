@@ -966,8 +966,14 @@ describe('MCP write preview (dryRun)', () => {
     const intruderBefore = await userState(intruder.user.id);
 
     // The owner's ids in every call that names a row, sent by the intruder's
-    // token (create_program names none: it only ever writes the caller's own).
-    for (const [tool, args] of owner.calls.filter(([name]) => name !== 'create_program')) {
+    // token (create_program, create_goal_with_phases, and upsert_policy name
+    // none: they only ever write the caller's own).
+    for (const [tool, args] of owner.calls.filter(
+      ([name]) =>
+        name !== 'create_program' &&
+        name !== 'create_goal_with_phases' &&
+        name !== 'mutate_meta_governance',
+    )) {
       const response = await dryRun(client, tool, args);
       expect(response.isError, `${tool}: ${textOf(response)}`).toBe(true);
       expect(textOf(response), tool).toMatch(/not found/i);
