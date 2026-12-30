@@ -270,6 +270,9 @@ describe('GymCoach MCP server', () => {
             'transition_phase',
           ],
         },
+        dailyLogs: {
+          read: ['get_daily_logs'],
+        },
         nutrition: {
           write: ['sync_nutrition_logs'],
         },
@@ -308,7 +311,7 @@ describe('GymCoach MCP server', () => {
       ...(group.write ?? []).map((name) => ({ name, write: true })),
     ]);
     const groupedNames = grouped.map((entry) => entry.name);
-    expect(groupedNames).toHaveLength(40);
+    expect(groupedNames).toHaveLength(41);
     // No tool sits in two groups, and none is listed without a group.
     expect(new Set(groupedNames).size).toBe(groupedNames.length);
     expect([...allTools].sort()).toEqual([...groupedNames].sort());
