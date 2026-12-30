@@ -528,7 +528,7 @@ export function DashboardView() {
                       const fill = !row.isCompleteDay
                         ? '#525252'
                         : offPct <= 0.05
-                          ? '#FF4D00'
+                          ? '#FE4600'
                           : '#a3a3a3';
                       return <Cell key={row.date} fill={fill} />;
                     })}
@@ -666,7 +666,7 @@ export function DashboardView() {
                       type="monotone"
                       dataKey="ewma"
                       name={t('seriesEwma')}
-                      stroke="#FF4D00"
+                      stroke="#FE4600"
                       strokeWidth={2.5}
                       dot={false}
                       connectNulls
@@ -730,7 +730,7 @@ export function DashboardView() {
                       type="monotone"
                       dataKey="navyBfPct"
                       name={t('seriesBfPct')}
-                      stroke="#FF4D00"
+                      stroke="#FE4600"
                       strokeWidth={2}
                       dot={{ r: 3 }}
                       connectNulls
