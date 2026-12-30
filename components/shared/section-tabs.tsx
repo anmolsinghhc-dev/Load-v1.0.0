@@ -81,7 +81,7 @@ function SectionTabs({ tabs }: { tabs: readonly SectionTab[] }) {
   const t = useTranslations('navigation');
 
   return (
-    <div className="flex gap-1 overflow-x-auto rounded-lg border border-border bg-muted/40 p-1">
+    <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-md border border-border bg-muted/50 p-1">
       {tabs.map((tab) => {
         const active = tab.match(pathname);
         return (
@@ -89,9 +89,9 @@ function SectionTabs({ tabs }: { tabs: readonly SectionTab[] }) {
             key={tab.href}
             href={tab.href}
             className={cn(
-              'min-h-tap flex shrink-0 items-center justify-center rounded-md px-3.5 py-2 text-sm font-medium transition-colors',
+              'flex h-9 shrink-0 items-center justify-center rounded-sm px-3.5 text-sm font-medium transition-colors',
               active
-                ? 'bg-background text-foreground shadow-sm'
+                ? 'bg-card text-foreground shadow-sm ring-1 ring-border'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >

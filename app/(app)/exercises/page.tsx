@@ -32,8 +32,8 @@ export default async function ExercisesPage() {
   ]);
 
   return (
-    <main className="flex-1 px-4 py-6">
-      <div className="mx-auto mb-6 max-w-3xl">
+    <main className="flex-1 px-4 py-6 sm:px-6">
+      <div className="mx-auto mb-6 w-full max-w-5xl">
         <PlanTabs />
       </div>
       <ExercisesView

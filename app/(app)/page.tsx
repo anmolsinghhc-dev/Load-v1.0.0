@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Dumbbell, Play, AlertCircle, Lightbulb } from 'lucide-react';
+import { Play, AlertCircle, Lightbulb } from 'lucide-react';
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
 import { db } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
@@ -52,14 +52,13 @@ export default async function DashboardPage() {
   const insight = await getHomeInsight(session.userId, new Date(), locale);
 
   return (
-    <main className="flex-1 px-4 py-6">
-      <div className="mx-auto flex max-w-2xl flex-col gap-6">
+    <main className="flex-1 px-4 py-6 sm:px-6">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
         <TrackTabs />
 
-        <div className="flex items-center gap-3">
-          <Dumbbell className="size-8" />
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Load</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Workout</h1>
             <p className="text-xs text-muted-foreground">{session.email}</p>
           </div>
         </div>

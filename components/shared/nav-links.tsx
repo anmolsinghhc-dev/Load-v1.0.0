@@ -49,25 +49,27 @@ export function NavLinks() {
   const locale = useLocale();
   const t = useTranslations('navigation');
   return (
-    <nav className="flex gap-1 overflow-x-auto border-t border-border px-2 py-1">
-      {LINKS.map((link) => {
-        const active = link.match(pathname);
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={cn(
-              'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-              locale === 'zh-CN' && 'shrink-0 whitespace-nowrap',
-              active
-                ? 'bg-secondary text-secondary-foreground'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t(link.label)}
-          </Link>
-        );
-      })}
+    <nav className="border-t border-border">
+      <div className="mx-auto flex w-full max-w-5xl gap-1 overflow-x-auto px-4 sm:px-6">
+        {LINKS.map((link) => {
+          const active = link.match(pathname);
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={cn(
+                'relative -mb-px flex shrink-0 items-center border-b-2 px-3 py-2.5 text-sm font-semibold tracking-tight transition-colors',
+                locale === 'zh-CN' && 'whitespace-nowrap',
+                active
+                  ? 'border-primary text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {t(link.label)}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

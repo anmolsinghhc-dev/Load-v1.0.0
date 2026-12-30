@@ -83,7 +83,7 @@ interface NutritionBarRow {
 
 function barColor(pct: number | null): string {
   if (pct == null) return 'bg-muted-foreground/30';
-  if (pct >= 85) return 'bg-emerald-500';
+  if (pct >= 85) return 'bg-primary';
   if (pct >= 65) return 'bg-amber-500';
   return 'bg-rose-500';
 }
@@ -499,8 +499,8 @@ export function DashboardView() {
             Daily Calorie Intake vs. Target (14d)
           </h2>
           <p className="text-xs text-muted-foreground">
-            Target {snapshot.execution.nutrition.targetDailyKcal} kcal/day · Emerald = on target (±5%),
-            Amber = off target, Slate = partial day.
+            Target {snapshot.execution.nutrition.targetDailyKcal} kcal/day · Orange = on target (±5%),
+            Silver = off target, Charcoal = partial day.
           </p>
         </CardHeader>
         <CardContent>
@@ -516,19 +516,20 @@ export function DashboardView() {
                   <Tooltip />
                   <ReferenceLine
                     y={snapshot.execution.nutrition.targetDailyKcal}
-                    stroke="#6366f1"
+                    stroke="#f7f5f0"
+                    strokeOpacity={0.6}
                     strokeDasharray="4 4"
                     strokeWidth={1.5}
                   />
-                  <Bar dataKey="calories" name="Calories" radius={[4, 4, 0, 0]}>
+                  <Bar dataKey="calories" name="Calories" radius={[3, 3, 0, 0]}>
                     {calorieChartData.map((row) => {
                       const target = snapshot.execution.nutrition.targetDailyKcal;
                       const offPct = target > 0 ? Math.abs(row.calories - target) / target : 0;
                       const fill = !row.isCompleteDay
-                        ? '#94a3b8'
+                        ? '#525252'
                         : offPct <= 0.05
-                          ? '#10b981'
-                          : '#f59e0b';
+                          ? '#FF4D00'
+                          : '#a3a3a3';
                       return <Cell key={row.date} fill={fill} />;
                     })}
                   </Bar>
@@ -665,7 +666,7 @@ export function DashboardView() {
                       type="monotone"
                       dataKey="ewma"
                       name={t('seriesEwma')}
-                      stroke="#10b981"
+                      stroke="#FF4D00"
                       strokeWidth={2.5}
                       dot={false}
                       connectNulls
@@ -674,7 +675,7 @@ export function DashboardView() {
                       type="monotone"
                       dataKey="target"
                       name={t('seriesTarget')}
-                      stroke="#6366f1"
+                      stroke="#94a3b8"
                       strokeDasharray="5 4"
                       strokeWidth={1.5}
                       dot={false}
@@ -729,7 +730,7 @@ export function DashboardView() {
                       type="monotone"
                       dataKey="navyBfPct"
                       name={t('seriesBfPct')}
-                      stroke="#f59e0b"
+                      stroke="#FF4D00"
                       strokeWidth={2}
                       dot={{ r: 3 }}
                       connectNulls
@@ -739,7 +740,7 @@ export function DashboardView() {
                       type="monotone"
                       dataKey="lbmKg"
                       name={t('seriesLbm')}
-                      stroke="#3b82f6"
+                      stroke="#a3a3a3"
                       strokeWidth={2}
                       dot={{ r: 3 }}
                       connectNulls
