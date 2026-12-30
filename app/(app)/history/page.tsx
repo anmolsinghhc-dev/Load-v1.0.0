@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { applyBodyweight, totalVolume } from '@/lib/stats';
 import { formatWeight } from '@/lib/units';
 import { cardioDistanceUnit, formatDistance, formatDuration } from '@/lib/cardio';
+import { TrackTabs } from '@/components/shared/section-tabs';
 import { HistoryFilters } from '@/components/history/history-filters';
 import { LogPastWorkoutButton } from '@/components/history/log-past-workout-button';
 import {
@@ -161,6 +162,8 @@ export default async function HistoryPage(props: { searchParams: Promise<SearchP
   return (
     <main className="flex-1 px-4 py-6">
       <div className="mx-auto flex max-w-2xl flex-col gap-6">
+        <TrackTabs />
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <CalendarDays className="size-6" />

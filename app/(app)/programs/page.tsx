@@ -6,6 +6,7 @@ import { requireSession } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PlanTabs } from '@/components/shared/section-tabs';
 import { getTrainingDisplayName } from '@/i18n/training-names';
 import { programDisplayName } from '@/lib/generated-sessions';
 
@@ -26,6 +27,8 @@ export default async function ProgramsPage() {
   return (
     <main className="flex-1 px-4 py-6">
       <div className="mx-auto flex max-w-3xl flex-col gap-6">
+        <PlanTabs />
+
         <div className="flex items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>

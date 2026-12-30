@@ -19,6 +19,16 @@ import {
 } from '@/components/ui/card';
 import { purgeUserCaches } from '@/lib/pwa-cache';
 import { scrubCredentialsFromAddressBar } from '@/lib/credential-url';
+import { isValidTimeZone } from '@/lib/control-loop/dates';
+
+function detectBrowserTimeZone(): string | undefined {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return typeof tz === 'string' && isValidTimeZone(tz) ? tz : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 type FormValues = { displayName: string; email: string; password: string };
 
@@ -56,10 +66,12 @@ export function SignupForm() {
 
   async function onSubmit(values: FormValues) {
     setServerError(null);
+    const timezone = detectBrowserTimeZone();
+    const payload = timezone ? { ...values, timezone } : values;
     const res = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(values),
+      body: JSON.stringify(payload),
     });
 
     if (res.ok) {

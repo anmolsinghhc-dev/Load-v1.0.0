@@ -1,6 +1,7 @@
 import { db } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { ExercisesView } from '@/components/exercises/exercises-view';
+import { PlanTabs } from '@/components/shared/section-tabs';
 import { buildGymInventory } from '@/lib/exercise-filters';
 
 export default async function ExercisesPage() {
@@ -32,6 +33,9 @@ export default async function ExercisesPage() {
 
   return (
     <main className="flex-1 px-4 py-6">
+      <div className="mx-auto mb-6 max-w-3xl">
+        <PlanTabs />
+      </div>
       <ExercisesView
         exercises={exercises}
         gyms={gyms.map(buildGymInventory)}

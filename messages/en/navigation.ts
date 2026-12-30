@@ -8,4 +8,12 @@ export const navigation = {
   programs: 'Programs',
   catalog: 'Catalog',
   settings: 'Settings',
+  plan: 'Plan',
+  track: 'Track',
+  analysis: 'Analysis',
+  phases: 'Phases & Goal',
+  workout: 'Workout',
+  dailyCheckIn: 'Daily & Check-in',
+  overview: 'Overview',
+  bodyAndStrength: 'Body & Strength',
 };
