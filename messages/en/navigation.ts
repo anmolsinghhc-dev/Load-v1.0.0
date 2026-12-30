@@ -16,4 +16,5 @@ export const navigation = {
   dailyCheckIn: 'Daily & Check-in',
   overview: 'Overview',
   bodyAndStrength: 'Body & Strength',
+  activity: 'Activity',
 };

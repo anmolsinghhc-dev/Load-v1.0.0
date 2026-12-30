@@ -13,7 +13,8 @@ type NavLabelKey =
   | 'dailyCheckIn'
   | 'history'
   | 'overview'
-  | 'bodyAndStrength';
+  | 'bodyAndStrength'
+  | 'activity';
 
 interface SectionTab {
   href: string;
@@ -67,6 +68,11 @@ const ANALYSIS_TABS: readonly SectionTab[] = [
     href: '/progress',
     labelKey: 'bodyAndStrength',
     match: (p) => p.startsWith('/progress'),
+  },
+  {
+    href: '/control-loop/activity',
+    labelKey: 'activity',
+    match: (p) => p.startsWith('/control-loop/activity'),
   },
 ];
 

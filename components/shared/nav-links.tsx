@@ -32,7 +32,10 @@ const LINKS: readonly NavItem[] = [
   {
     href: '/control-loop',
     label: 'analysis',
-    match: (p) => p === '/control-loop' || p.startsWith('/progress'),
+    match: (p) =>
+      p === '/control-loop' ||
+      p.startsWith('/control-loop/activity') ||
+      p.startsWith('/progress'),
   },
   {
     href: '/settings',

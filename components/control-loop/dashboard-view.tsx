@@ -17,9 +17,13 @@ import {
   Undo2,
 } from 'lucide-react';
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
+  Cell,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -70,6 +74,49 @@ interface ContextTagRow {
   excludeFromBaseline: boolean;
 }
 
+interface NutritionBarRow {
+  date: string;
+  calories: number;
+  proteinG: number;
+  isCompleteDay: boolean;
+}
+
+function barColor(pct: number | null): string {
+  if (pct == null) return 'bg-muted-foreground/30';
+  if (pct >= 85) return 'bg-emerald-500';
+  if (pct >= 65) return 'bg-amber-500';
+  return 'bg-rose-500';
+}
+
+function AlignmentMeter({
+  label,
+  pct,
+  sublabel,
+}: {
+  label: string;
+  pct: number | null;
+  sublabel?: string;
+}) {
+  const clamped = pct != null ? Math.max(0, Math.min(100, Math.round(pct))) : 0;
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="font-medium">{label}</span>
+        <span className="tabular-nums text-muted-foreground">
+          {pct != null ? `${Math.round(pct)}%` : '-'}
+          {sublabel ? ` · ${sublabel}` : ''}
+        </span>
+      </div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+        <div
+          className={cn('h-full rounded-full transition-all', barColor(pct))}
+          style={{ width: `${clamped}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
 const STATUS_STYLES: Record<string, string> = {
   ON_TRACK: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   DRIFTING: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
@@ -98,17 +145,19 @@ export function DashboardView() {
   const [measurements, setMeasurements] = useState<MeasurementsPayload | null>(null);
   const [adjustments, setAdjustments] = useState<AdjustmentEntry[]>([]);
   const [contextTags, setContextTags] = useState<ContextTagRow[]>([]);
+  const [nutritionRows, setNutritionRows] = useState<NutritionBarRow[]>([]);
   const [revertingId, setRevertingId] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [auditRes, measRes, adjRes, tagRes] = await Promise.all([
+      const [auditRes, measRes, adjRes, tagRes, nutRes] = await Promise.all([
         fetch('/api/control-loop/audit?windowDays=14'),
         fetch('/api/control-loop/measurements?days=42'),
         fetch('/api/control-loop/adjustments?limit=15'),
         fetch('/api/control-loop/context-tags?days=14'),
+        fetch('/api/control-loop/nutrition?days=14'),
       ]);
       if (!auditRes.ok) throw new Error('audit');
       const auditJson = (await auditRes.json()) as {
@@ -130,6 +179,10 @@ export function DashboardView() {
       if (tagRes.ok) {
         const tagJson = (await tagRes.json()) as { tags?: ContextTagRow[] };
         setContextTags(tagJson.tags ?? []);
+      }
+      if (nutRes.ok) {
+        const nutJson = (await nutRes.json()) as { entries?: NutritionBarRow[] };
+        setNutritionRows(nutJson.entries ?? []);
       }
     } catch {
       setError(t('loadError'));
@@ -175,6 +228,18 @@ export function DashboardView() {
       lbmKg: p.lbmKg != null ? Number(p.lbmKg.toFixed(1)) : undefined,
     }));
   }, [measurements]);
+
+  const calorieChartData = useMemo(() => {
+    return nutritionRows
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((r) => ({
+        date: r.date.slice(5),
+        calories: r.calories,
+        proteinG: r.proteinG,
+        isCompleteDay: r.isCompleteDay,
+      }));
+  }, [nutritionRows]);
 
   const latestCommittedByCategory = useMemo(() => {
     const map = new Map<string, string>();
@@ -293,6 +358,186 @@ export function DashboardView() {
           <Link href="/control-loop/check-in">{t('logCheckInCta')}</Link>
         </Button>
       </div>
+
+      {/* KPI Infographics Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <Card>
+          <CardContent className="p-3">
+            <p className="text-[11px] text-muted-foreground">EWMA Weight</p>
+            <p className="mt-0.5 text-lg font-bold tabular-nums">
+              {snapshot.outcomes.weight.currentEwmaKg != null
+                ? `${snapshot.outcomes.weight.currentEwmaKg} kg`
+                : '-'}
+            </p>
+            <p className="text-[10px] text-muted-foreground tabular-nums">
+              {fmtSigned(snapshot.outcomes.weight.observedWeeklyDeltaKg, ' kg/wk')}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-3">
+            <p className="text-[11px] text-muted-foreground">TDEE (14d)</p>
+            <p className="mt-0.5 text-lg font-bold tabular-nums">
+              {snapshot.outcomes.energyBalance.impliedAdaptiveTdee14d != null
+                ? `${snapshot.outcomes.energyBalance.impliedAdaptiveTdee14d}`
+                : '-'}
+            </p>
+            <p className="text-[10px] text-muted-foreground">
+              {snapshot.outcomes.energyBalance.tdeeConfidence}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-3">
+            <p className="text-[11px] text-muted-foreground">Avg Calories</p>
+            <p className="mt-0.5 text-lg font-bold tabular-nums">
+              {snapshot.execution.nutrition.avgDailyKcal ?? '-'}
+            </p>
+            <p className="text-[10px] text-muted-foreground tabular-nums">
+              vs {snapshot.execution.nutrition.targetDailyKcal} kcal
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-3">
+            <p className="text-[11px] text-muted-foreground">Sessions</p>
+            <p className="mt-0.5 text-lg font-bold tabular-nums">
+              {snapshot.execution.training.sessionsCompleted}/{snapshot.execution.training.sessionsTarget}
+            </p>
+            <p className="text-[10px] text-muted-foreground tabular-nums">
+              {Math.round(snapshot.execution.training.trainingAdherencePct)}%
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-3">
+            <p className="text-[11px] text-muted-foreground">Avg Sleep</p>
+            <p className="mt-0.5 text-lg font-bold tabular-nums">
+              {snapshot.execution.recovery.avgSleepHours != null
+                ? `${snapshot.execution.recovery.avgSleepHours} h`
+                : '-'}
+            </p>
+            <p className="text-[10px] text-muted-foreground tabular-nums">
+              min {snapshot.execution.recovery.minSleepTargetHours} h
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-3">
+            <p className="text-[11px] text-muted-foreground">HRV vs Base</p>
+            <p className="mt-0.5 text-lg font-bold tabular-nums">
+              {snapshot.execution.recovery.hrvPctOfBaseline != null
+                ? `${Math.round(snapshot.execution.recovery.hrvPctOfBaseline)}%`
+                : '-'}
+            </p>
+            <p className="text-[10px] text-muted-foreground tabular-nums">
+              {snapshot.execution.recovery.medianHrvMs != null
+                ? `${snapshot.execution.recovery.medianHrvMs} ms`
+                : 'no baseline'}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Phase Alignment & Data Completeness Meters */}
+      <Card>
+        <CardHeader className="pb-2">
+          <h2 className="text-base font-semibold">Phase Alignment & Data Completeness (14d)</h2>
+          <p className="text-xs text-muted-foreground">
+            Green ≥85% · Amber 65–84% · Red &lt;65% — separates execution gaps from missing logs.
+          </p>
+        </CardHeader>
+        <CardContent className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Execution vs. Phase Targets
+            </p>
+            <AlignmentMeter label="Calorie adherence" pct={snapshot.execution.nutrition.kcalAdherencePct} />
+            <AlignmentMeter label="Protein adherence" pct={snapshot.execution.nutrition.proteinAdherencePct} />
+            <AlignmentMeter
+              label="Training sessions"
+              pct={snapshot.execution.training.trainingAdherencePct}
+              sublabel={`${snapshot.execution.training.sessionsCompleted}/${snapshot.execution.training.sessionsTarget}`}
+            />
+            <AlignmentMeter
+              label="Steps adherence"
+              pct={snapshot.execution.training.conditioning.stepsAdherencePct}
+            />
+          </div>
+          <div className="space-y-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Data Coverage
+            </p>
+            <AlignmentMeter
+              label="Complete nutrition days"
+              pct={snapshot.meta.dataCompleteness.nutritionCompletenessPct}
+              sublabel={`${snapshot.meta.dataCompleteness.nutritionCompleteDays}/${snapshot.meta.windowDays}d`}
+            />
+            <AlignmentMeter
+              label="Weigh-in days"
+              pct={snapshot.meta.dataCompleteness.weighInCompletenessPct}
+              sublabel={`${snapshot.meta.dataCompleteness.weighInDays}/${snapshot.meta.windowDays}d`}
+            />
+            <AlignmentMeter
+              label="Sleep / biometric days"
+              pct={snapshot.meta.dataCompleteness.sleepLoggingCompletenessPct}
+              sublabel={`${snapshot.meta.dataCompleteness.recoveryDays}/${snapshot.meta.windowDays}d`}
+            />
+            <AlignmentMeter
+              label="Overall compliance score"
+              pct={snapshot.execution.nutrition.complianceScorePct}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Daily Calorie Intake vs Target Bar Chart */}
+      <Card>
+        <CardHeader className="pb-2">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
+            <Flame className="size-4" />
+            Daily Calorie Intake vs. Target (14d)
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Target {snapshot.execution.nutrition.targetDailyKcal} kcal/day · Emerald = on target (±5%),
+            Amber = off target, Slate = partial day.
+          </p>
+        </CardHeader>
+        <CardContent>
+          {calorieChartData.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">{t('noChartData')}</p>
+          ) : (
+            <div className="h-52 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={calorieChartData}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} vertical={false} />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} width={46} />
+                  <Tooltip />
+                  <ReferenceLine
+                    y={snapshot.execution.nutrition.targetDailyKcal}
+                    stroke="#6366f1"
+                    strokeDasharray="4 4"
+                    strokeWidth={1.5}
+                  />
+                  <Bar dataKey="calories" name="Calories" radius={[4, 4, 0, 0]}>
+                    {calorieChartData.map((row) => {
+                      const target = snapshot.execution.nutrition.targetDailyKcal;
+                      const offPct = target > 0 ? Math.abs(row.calories - target) / target : 0;
+                      const fill = !row.isCompleteDay
+                        ? '#94a3b8'
+                        : offPct <= 0.05
+                          ? '#10b981'
+                          : '#f59e0b';
+                      return <Cell key={row.date} fill={fill} />;
+                    })}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
@@ -605,9 +850,14 @@ export function DashboardView() {
       )}
 
       <Card>
-        <CardHeader className="pb-2">
-          <h2 className="text-base font-semibold">{t('ledgerTitle')}</h2>
-          <p className="text-xs text-muted-foreground">{t('ledgerSubtitle')}</p>
+        <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+          <div>
+            <h2 className="text-base font-semibold">{t('ledgerTitle')}</h2>
+            <p className="text-xs text-muted-foreground">{t('ledgerSubtitle')}</p>
+          </div>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/control-loop/activity">Full Activity & Muse Log</Link>
+          </Button>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {adjustments.length === 0 ? (

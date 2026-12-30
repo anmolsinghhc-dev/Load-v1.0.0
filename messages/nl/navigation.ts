@@ -19,4 +19,5 @@ export const navigation = {
   dailyCheckIn: 'Dagelijks & check-in',
   overview: 'Overzicht',
   bodyAndStrength: 'Lichaam & kracht',
+  activity: 'Activiteit',
 } satisfies MessageShape<typeof english>;
