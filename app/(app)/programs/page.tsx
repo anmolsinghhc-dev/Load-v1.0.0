@@ -25,8 +25,8 @@ export default async function ProgramsPage() {
   });
 
   return (
-    <main className="flex-1 px-4 py-6">
-      <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <main className="flex-1 px-4 py-6 sm:px-6">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
         <PlanTabs />
 
         <div className="flex items-center justify-between gap-3">

@@ -14,8 +14,8 @@ export default async function ControlLoopBlueprintPage() {
   });
 
   return (
-    <main className="flex-1 px-4 py-6">
-      <div className="mx-auto flex max-w-5xl flex-col gap-5">
+    <main className="flex-1 px-4 py-6 sm:px-6">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
         <div className="flex items-center gap-3">
           <Target className="size-6" />
           <div>
