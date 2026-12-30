@@ -97,6 +97,12 @@ import {
   type PreviewSnapshot,
 } from '@/lib/mcp/write-preview';
 import { updateUserProperties } from '@/lib/user-properties';
+import {
+  addLocalDays,
+  localDateToUtcDate,
+  userLocalToday,
+  utcDateToLocalDateString,
+} from '@/lib/control-loop/dates';
 import { lockWorkoutExercises } from '@/lib/workout-lock';
 import { MCP_SCOPES, type McpScope } from '@/lib/mcp/scopes';
 import {
@@ -107,6 +113,7 @@ import {
   correlationIdSchema,
   dayContextTagInputSchema,
   goalInputSchema,
+  ianaTimeZoneSchema,
   localDateStringSchema,
   metaGovernanceCategorySchema,
   metaGovernanceMutationSchema,
@@ -243,6 +250,10 @@ const MCP_CAPABILITY_GROUPS = {
       'transition_phase',
     ],
     note: 'Goal, phase roadmap and bitemporal PhaseTarget management.',
+  },
+  dailyLogs: {
+    read: ['get_daily_logs'],
+    note: 'Exact raw stored daily logs (nutrition, biometrics, subjective check-ins, activity, weigh-ins, body measurements, context tags).',
   },
   nutrition: {
     write: ['sync_nutrition_logs'],
@@ -997,12 +1008,33 @@ export function createLoadMcpServer({ principal, baseUrl }: ServerOptions): McpS
     {
       title: 'Update user properties',
       description:
-        'Updates user-specific saved properties after the trainee confirms the change. Only currentWeightKg (bodyweight in kg) is supported: it appends a bodyweight history entry and syncs the profile value the rest of the app reads. The result includes the previous profile value (previousWeightKg, null when it was never set).',
+        'Updates user-specific saved profile properties after the trainee confirms the change. Supports currentWeightKg (appends a bodyweight history entry and syncs the profile value), timezone (IANA identifier such as Asia/Kolkata), heightCm, sex, unit (KG or LB), effortScale (RIR or RPE), and distanceUnit (KM, MI, or null for automatic). When currentWeightKg is updated, the result includes previousWeightKg (null when it was never set).',
       inputSchema: {
         confirmed: explicitConfirmation,
         currentWeightKg: bodyweightKgSchema
           .optional()
-          .describe('Current bodyweight in kg. At least one supported property must be supplied.'),
+          .describe('Current bodyweight in kg.'),
+        timezone: ianaTimeZoneSchema
+          .optional()
+          .describe('IANA timezone identifier (e.g. Asia/Kolkata, America/New_York, UTC).'),
+        heightCm: z
+          .number()
+          .int()
+          .min(100)
+          .max(250)
+          .optional()
+          .describe('Height in centimeters (100-250).'),
+        sex: z
+          .enum(['MALE', 'FEMALE', 'OTHER'])
+          .optional()
+          .describe('Biological sex used for body composition formulas.'),
+        unit: z.enum(['KG', 'LB']).optional().describe('Display weight unit.'),
+        effortScale: z.enum(['RIR', 'RPE']).optional().describe('Display effort scale.'),
+        distanceUnit: z
+          .enum(['KM', 'MI'])
+          .nullable()
+          .optional()
+          .describe('Display distance unit (null follows weight unit).'),
       },
       annotations: {
         readOnlyHint: false,
@@ -1015,7 +1047,15 @@ export function createLoadMcpServer({ principal, baseUrl }: ServerOptions): McpS
       auditedWrite(principal, 'update_user_properties', args, async (tx) => {
         const updated = await updateUserProperties(
           principal.userId,
-          { currentWeightKg: args.currentWeightKg },
+          {
+            currentWeightKg: args.currentWeightKg,
+            timezone: args.timezone,
+            heightCm: args.heightCm,
+            sex: args.sex,
+            unit: args.unit,
+            effortScale: args.effortScale,
+            distanceUnit: args.distanceUnit,
+          },
           tx,
         );
         return result({ ok: true, ...updated });
@@ -1720,6 +1760,120 @@ export function createLoadMcpServer({ principal, baseUrl }: ServerOptions): McpS
       annotations: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
     },
     guardToolHandler(async (input) => result(await getActiveBlueprint(principal.userId, input))),
+  );
+
+  server.registerTool(
+    'get_daily_logs',
+    {
+      title: 'Get raw daily logs',
+      description:
+        'Returns the exact stored raw daily rows (nutrition, biometrics with sleep stages, subjective check-ins, activity, weigh-ins, body measurements, and context tags) for a date range in User.timezone, including source and manualLockedFields. Read-only.',
+      inputSchema: {
+        days: z.number().int().min(1).max(90).optional(),
+        start: localDateStringSchema.optional(),
+        end: localDateStringSchema.optional(),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
+    },
+    guardToolHandler(async (input) => {
+      const user = await db.user.findUniqueOrThrow({
+        where: { id: principal.userId },
+        select: { timezone: true },
+      });
+      const today = userLocalToday(user.timezone);
+      const endStr = input.end ?? today;
+      const startStr = input.start ?? addLocalDays(endStr, -((input.days ?? 14) - 1));
+      const dateRange = { gte: localDateToUtcDate(startStr), lte: localDateToUtcDate(endStr) };
+
+      const [nutrition, biometrics, subjective, activity, contextTags, weightEntries, rawMeasurements] =
+        await Promise.all([
+          db.nutritionLog.findMany({ where: { userId: principal.userId, date: dateRange }, orderBy: { date: 'desc' } }),
+          db.biometricRecoveryLog.findMany({ where: { userId: principal.userId, date: dateRange }, orderBy: { date: 'desc' } }),
+          db.subjectiveCheckIn.findMany({ where: { userId: principal.userId, date: dateRange }, orderBy: { date: 'desc' } }),
+          db.dailyActivityLog.findMany({ where: { userId: principal.userId, date: dateRange }, orderBy: { date: 'desc' } }),
+          db.dayContextTag.findMany({ where: { userId: principal.userId, date: dateRange }, orderBy: [{ date: 'desc' }, { tag: 'asc' }] }),
+          db.bodyweightEntry.findMany({
+            where: { userId: principal.userId },
+            orderBy: [{ measuredAt: 'desc' }, { id: 'desc' }],
+            take: 120,
+          }),
+          db.bodyMeasurement.findMany({
+            where: { userId: principal.userId },
+            orderBy: [{ measuredAt: 'desc' }, { id: 'desc' }],
+            take: 300,
+          }),
+        ]);
+
+      return result({
+        timezone: user.timezone,
+        windowStart: startStr,
+        windowEnd: endStr,
+        nutrition: nutrition.map((r) => ({
+          id: r.id,
+          date: utcDateToLocalDateString(r.date),
+          calories: r.calories,
+          proteinG: r.proteinG,
+          carbsG: r.carbsG,
+          fatG: r.fatG,
+          fiberG: r.fiberG,
+          waterMl: r.waterMl,
+          mealCount: r.mealCount,
+          isCompleteDay: r.isCompleteDay,
+          notes: r.notes,
+          source: r.source,
+        })),
+        biometrics: biometrics.map((b) => ({
+          ...b,
+          date: utcDateToLocalDateString(b.date),
+          sleepStartAt: b.sleepStartAt ? b.sleepStartAt.toISOString() : null,
+          sleepEndAt: b.sleepEndAt ? b.sleepEndAt.toISOString() : null,
+          syncedAt: b.syncedAt.toISOString(),
+        })),
+        subjective: subjective.map((s) => ({
+          ...s,
+          date: utcDateToLocalDateString(s.date),
+        })),
+        activity: activity.map((a) => ({
+          ...a,
+          date: utcDateToLocalDateString(a.date),
+          syncedAt: a.syncedAt.toISOString(),
+        })),
+        contextTags: contextTags.map((t) => ({
+          id: t.id,
+          date: utcDateToLocalDateString(t.date),
+          tag: t.tag,
+          excludeFromTdee: t.excludeFromTdee,
+          excludeFromBaseline: t.excludeFromBaseline,
+          notes: t.notes,
+          source: t.source,
+        })),
+        weighIns: weightEntries
+          .map((e) => ({
+            id: e.id,
+            date: e.localDate
+              ? utcDateToLocalDateString(e.localDate)
+              : e.measuredAt.toISOString().slice(0, 10),
+            weightKg: e.weightKg,
+            fasted: e.fasted,
+            scaleBodyFatPct: e.scaleBodyFatPct,
+            source: e.source,
+          }))
+          .filter((e) => e.date >= startStr && e.date <= endStr),
+        measurements: rawMeasurements
+          .map((m) => ({
+            id: m.id,
+            date: m.localDate
+              ? utcDateToLocalDateString(m.localDate)
+              : m.measuredAt.toISOString().slice(0, 10),
+            site: m.site,
+            valueCm: m.valueCm,
+            measurementState: m.measurementState,
+            waistKind: m.waistKind,
+            source: m.source,
+          }))
+          .filter((m) => m.date >= startStr && m.date <= endStr),
+      });
+    }),
   );
 
   server.registerTool(

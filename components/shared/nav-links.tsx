@@ -5,17 +5,44 @@ import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
-const LINKS = [
-  { href: '/', label: 'home' },
-  { href: '/history', label: 'history' },
-  { href: '/progress', label: 'progress' },
-  { href: '/control-loop', label: 'controlLoop' },
-  { href: '/coach', label: 'coach' },
-  { href: '/chat', label: 'chat' },
-  { href: '/programs', label: 'programs' },
-  { href: '/exercises', label: 'catalog' },
-  { href: '/settings', label: 'settings' },
-] as const;
+interface NavItem {
+  href: string;
+  label: 'plan' | 'track' | 'analysis' | 'settings';
+  match: (pathname: string) => boolean;
+}
+
+const LINKS: readonly NavItem[] = [
+  {
+    href: '/control-loop/blueprint',
+    label: 'plan',
+    match: (p) =>
+      p.startsWith('/control-loop/blueprint') ||
+      p.startsWith('/programs') ||
+      p.startsWith('/exercises'),
+  },
+  {
+    href: '/',
+    label: 'track',
+    match: (p) =>
+      p === '/' ||
+      p.startsWith('/session') ||
+      p.startsWith('/control-loop/check-in') ||
+      p.startsWith('/history'),
+  },
+  {
+    href: '/control-loop',
+    label: 'analysis',
+    match: (p) =>
+      p === '/control-loop' ||
+      p.startsWith('/control-loop/activity') ||
+      p.startsWith('/progress'),
+  },
+  {
+    href: '/settings',
+    label: 'settings',
+    match: (p) => p.startsWith('/settings'),
+  },
+];
 
 export function NavLinks() {
   const pathname = usePathname();
@@ -24,7 +51,7 @@ export function NavLinks() {
   return (
     <nav className="flex gap-1 overflow-x-auto border-t border-border px-2 py-1">
       {LINKS.map((link) => {
-        const active = link.href === '/' ? pathname === '/' : pathname.startsWith(link.href);
+        const active = link.match(pathname);
         return (
           <Link
             key={link.href}

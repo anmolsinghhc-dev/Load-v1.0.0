@@ -2,7 +2,7 @@ import { Target } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { requireSession } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { ControlLoopTabs } from '@/components/control-loop/control-loop-tabs';
+import { PlanTabs } from '@/components/shared/section-tabs';
 import { BlueprintView } from '@/components/control-loop/blueprint-view';
 
 export default async function ControlLoopBlueprintPage() {
@@ -23,7 +23,7 @@ export default async function ControlLoopBlueprintPage() {
             <p className="text-xs text-muted-foreground">{t('subtitle')}</p>
           </div>
         </div>
-        <ControlLoopTabs />
+        <PlanTabs />
         <BlueprintView initialTimezone={user?.timezone ?? 'UTC'} />
       </div>
     </main>

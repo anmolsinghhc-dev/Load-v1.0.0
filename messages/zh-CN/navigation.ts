@@ -11,4 +11,13 @@ export const navigation = {
   programs: '训练计划',
   catalog: '动作库',
   settings: '设置',
+  plan: '计划',
+  track: '记录',
+  analysis: '分析',
+  phases: '阶段与目标',
+  workout: '训练',
+  dailyCheckIn: '每日与打卡',
+  overview: '总览',
+  bodyAndStrength: '身体与力量',
+  activity: '活动日志',
 } satisfies MessageShape<typeof english>;

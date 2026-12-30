@@ -5,6 +5,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import userEvent from '@testing-library/user-event';
 import { SignupForm } from './signup-form';
+import { isValidTimeZone } from '@/lib/control-loop/dates';
 
 const replace = vi.fn();
 vi.mock('next/navigation', () => ({
@@ -96,17 +97,18 @@ describe('SignupForm (#357)', () => {
 
       await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(fetchMock).toHaveBeenCalledWith(
-        '/api/auth/register',
-        expect.objectContaining({
-          method: 'POST',
-          body: JSON.stringify({
-            displayName: 'Alex',
-            email: 'alex@example.com',
-            password: 'longenough1',
-          }),
-        }),
-      );
+      const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      expect(url).toBe('/api/auth/register');
+      expect(init.method).toBe('POST');
+      const sent = JSON.parse(init.body as string) as Record<string, unknown>;
+      expect(sent).toMatchObject({
+        displayName: 'Alex',
+        email: 'alex@example.com',
+        password: 'longenough1',
+      });
+      if (sent.timezone !== undefined) {
+        expect(isValidTimeZone(String(sent.timezone))).toBe(true);
+      }
       expect(within(host).queryByText(/required|invalid|at least/i)).not.toBeInTheDocument();
       await act(async () => root?.unmount());
     });

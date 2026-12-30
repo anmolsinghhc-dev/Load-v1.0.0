@@ -11,4 +11,13 @@ export const navigation = {
   programs: "Programma's",
   catalog: 'Catalogus',
   settings: 'Instellingen',
+  plan: 'Plan',
+  track: 'Track',
+  analysis: 'Analyse',
+  phases: 'Fasen & doel',
+  workout: 'Training',
+  dailyCheckIn: 'Dagelijks & check-in',
+  overview: 'Overzicht',
+  bodyAndStrength: 'Lichaam & kracht',
+  activity: 'Activiteit',
 } satisfies MessageShape<typeof english>;

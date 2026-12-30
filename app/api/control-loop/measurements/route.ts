@@ -135,6 +135,35 @@ export async function GET(req: Request) {
         ];
       });
 
+    const weighIns = weightEntries
+      .map((e) => ({
+        id: e.id,
+        date: e.localDate
+          ? utcDateToLocalDateString(e.localDate)
+          : e.measuredAt.toISOString().slice(0, 10),
+        weightKg: e.weightKg,
+        fasted: e.fasted,
+        scaleBodyFatPct: e.scaleBodyFatPct,
+        source: e.source,
+      }))
+      .filter((e) => e.date >= windowStart && e.date <= today)
+      .reverse();
+
+    const rawMeasurements = measurements
+      .map((m) => ({
+        id: m.id,
+        date: m.localDate
+          ? utcDateToLocalDateString(m.localDate)
+          : m.measuredAt.toISOString().slice(0, 10),
+        site: m.site,
+        valueCm: m.valueCm,
+        measurementState: m.measurementState,
+        waistKind: m.waistKind,
+        source: m.source,
+      }))
+      .filter((m) => m.date >= windowStart && m.date <= today)
+      .reverse();
+
     return NextResponse.json({
       timezone: user.timezone,
       windowStart,
@@ -148,6 +177,8 @@ export async function GET(req: Request) {
         ewmaSeries: trend.ewmaSeries.filter((p) => p.date >= windowStart && p.date <= today),
       },
       bodyCompSeries,
+      weighIns,
+      rawMeasurements,
     });
   } catch (err) {
     return handleApiError(err);

@@ -56,7 +56,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const { email, password, displayName } = parsed.data;
+    const { email, password, displayName, timezone } = parsed.data;
     const emailTaken = () =>
       NextResponse.json(
         { error: 'An account with this email already exists.' },
@@ -80,6 +80,7 @@ export async function POST(req: Request) {
             email,
             passwordHash,
             displayName: displayName ?? null,
+            timezone: timezone ?? 'UTC',
             exercises: { createMany: { data: EXERCISE_CATALOG } },
           },
         });

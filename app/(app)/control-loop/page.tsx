@@ -1,7 +1,7 @@
 import { Activity } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { requireSession } from '@/lib/auth';
-import { ControlLoopTabs } from '@/components/control-loop/control-loop-tabs';
+import { AnalysisTabs } from '@/components/shared/section-tabs';
 import { DashboardView } from '@/components/control-loop/dashboard-view';
 
 export default async function ControlLoopPage() {
@@ -18,7 +18,7 @@ export default async function ControlLoopPage() {
             <p className="text-xs text-muted-foreground">{t('subtitle')}</p>
           </div>
         </div>
-        <ControlLoopTabs />
+        <AnalysisTabs />
         <DashboardView />
       </div>
     </main>
